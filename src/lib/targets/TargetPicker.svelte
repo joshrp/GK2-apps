@@ -33,6 +33,12 @@ function setShowHidden(value: boolean) {
 	}
 }
 
+/** The button hides once there's nothing to clear, so focus moves to the search box. */
+function clearInventory() {
+	inventory.clear();
+	document.getElementById('target-search')?.focus();
+}
+
 function onQueryInput(text: string) {
 	query = text;
 	active = 0;
@@ -109,14 +115,9 @@ const showQuantity = (quantity: number) => (input: HTMLInputElement) => {
 		/>
 		Show hidden
 	</label>
-	<label class="option">
-		<input
-			type="checkbox"
-			checked={inventory.remember}
-			onchange={(e) => inventory.setRemember(e.currentTarget.checked)}
-		/>
-		Remember my inventory
-	</label>
+	{#if !inventory.isEmpty}
+		<button class="clear" type="button" onclick={clearInventory}>Clear my inventory</button>
+	{/if}
 </div>
 
 {#if targetQueue.warnings.length > 0}
@@ -271,6 +272,22 @@ const showQuantity = (quantity: number) => (input: HTMLInputElement) => {
 
 	.option input {
 		accent-color: var(--color-focus);
+	}
+
+	.clear {
+		padding: 0;
+		background: none;
+		border: none;
+		border-bottom: 1px solid transparent;
+		color: var(--color-muted);
+		font: inherit;
+		text-decoration: underline;
+		cursor: pointer;
+	}
+
+	.clear:focus-visible {
+		outline: none;
+		border-bottom-color: var(--color-focus);
 	}
 
 	.warning {

@@ -14,7 +14,8 @@
 		"lint": "biome check .",
 		"lint:fix": "biome check --write .",
 		"test": "vitest run",
-		"test:watch": "vitest"
+		"test:watch": "vitest",
+		"icons:outline": "node scripts/recolour-icon-outlines.mjs"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.3",

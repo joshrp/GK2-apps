@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
 	COUNTS_KEY,
 	InventoryStore,
+	OLD_REMEMBER_KEY,
 	parseCount,
 	parseCounts,
-	REMEMBER_KEY,
 	serializeCounts
 } from './inventory.svelte';
 
@@ -54,42 +54,37 @@ describe('parseCounts', () => {
 });
 
 describe('InventoryStore', () => {
-	it('starts fresh on every load while Remember is off', () => {
+	it('saves counts on every change and reads them back on the next load', () => {
 		const storage = memoryStorage();
 		const store = new InventoryStore(() => storage);
 		store.load();
+		expect(store.isEmpty).toBe(true);
 		store.set('log', 3);
-		expect(store.get('log')).toBe(3);
-		expect(storage.data.has(COUNTS_KEY)).toBe(false);
-
-		const next = new InventoryStore(() => storage);
-		next.load();
-		expect(next.counts).toEqual({});
-	});
-
-	it('remembers counts while Remember is on', () => {
-		const storage = memoryStorage();
-		const store = new InventoryStore(() => storage);
-		store.load();
-		store.set('log', 3);
-		store.setRemember(true);
 		store.set('fat', 0);
+		expect(store.isEmpty).toBe(false);
 
 		const next = new InventoryStore(() => storage);
 		next.load();
-		expect(next.remember).toBe(true);
 		expect(next.counts).toEqual({ log: 3, fat: 0 });
 	});
 
-	it('forgets the saved counts when Remember is turned off', () => {
+	it('keeps counts saved under the old Remember option and drops the option', () => {
 		const storage = memoryStorage({
-			[REMEMBER_KEY]: 'true',
+			[OLD_REMEMBER_KEY]: 'true',
 			[COUNTS_KEY]: serializeCounts({ log: 3 })
 		});
 		const store = new InventoryStore(() => storage);
 		store.load();
-		store.setRemember(false);
 		expect(store.counts).toEqual({ log: 3 });
+		expect(storage.data.has(OLD_REMEMBER_KEY)).toBe(false);
+	});
+
+	it('clears every count and the saved copy', () => {
+		const storage = memoryStorage({ [COUNTS_KEY]: serializeCounts({ log: 3 }) });
+		const store = new InventoryStore(() => storage);
+		store.load();
+		store.clear();
+		expect(store.counts).toEqual({});
 		expect(storage.data.has(COUNTS_KEY)).toBe(false);
 
 		const next = new InventoryStore(() => storage);
@@ -113,7 +108,6 @@ describe('InventoryStore', () => {
 			throw new DOMException('blocked', 'SecurityError');
 		});
 		store.load();
-		store.setRemember(true);
 		store.set('log', 2);
 		expect(store.counts).toEqual({ log: 2 });
 		expect(store.warnings).toEqual([

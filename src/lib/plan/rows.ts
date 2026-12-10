@@ -62,6 +62,30 @@ export function treeRows(
 	return rows;
 }
 
+/**
+ * How many item steps the plan has and how many are covered, for the count above the tree. Steps
+ * below a covered item aren't needed, so they aren't counted; every other item step is, whether
+ * its row is open or not.
+ */
+export function stepProgress(
+	roots: PlanNode[],
+	counts: Readonly<Record<string, number>>
+): { covered: number; total: number } {
+	let covered = 0;
+	let total = 0;
+	const walk = (node: PlanNode) => {
+		const state = rowState(node, counts);
+		if (state !== null) total++;
+		if (state === 'covered') {
+			covered++;
+			return;
+		}
+		for (const child of childrenOf(node)) walk(child);
+	};
+	for (const root of roots) walk(root);
+	return { covered, total };
+}
+
 /** Every path with children, for "Expand all" / "Collapse all". */
 export function allParentPaths(roots: PlanNode[]): string[] {
 	const paths: string[] = [];

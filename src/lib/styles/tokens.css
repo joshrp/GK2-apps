@@ -1,13 +1,16 @@
 :root {
 	color-scheme: dark;
 
-	--color-bg: #16140f;
-	--color-panel: #1f1c17;
-	--color-field: #2a2620;
-	--color-line: #36322a;
-	--color-text: #ffffff;
-	--color-focus: #32a852;
-	--color-warning: #d9a54a;
+	/* Stone, water and moss: slate grounds, limestone text, tarn blue for interaction. */
+	--color-bg: #1b1f22; /* slate */
+	--color-panel: #252b2f; /* shale */
+	--color-field: #2c3337;
+	--color-line: #3a4247; /* flint */
+	--color-text: #e4e2da; /* limestone */
+	--color-muted: #9aa39f; /* pebble */
+	--color-focus: #6f9fb8; /* tarn */
+	--color-ok: #7fa36b; /* moss */
+	--color-warning: #c4874e; /* iron ore */
 	--color-error: #e05252;
 
 	--space-1: 4px;
@@ -20,7 +23,7 @@
 	--font-size-sm: 12px;
 	--font-size-md: 13px;
 	--font-size-lg: 14px;
-	--font-sans: system-ui, sans-serif;
+	--font-sans: "IBM Plex Sans", system-ui, sans-serif;
 
 	--panel-width: 450px;
 }
@@ -38,6 +41,8 @@ body {
 	color: var(--color-text);
 	font-family: var(--font-sans);
 	font-size: var(--font-size-md);
+	/* Equal-width digits so quantities line up in columns. */
+	font-variant-numeric: tabular-nums;
 }
 
 h1,
@@ -46,5 +51,6 @@ h3,
 h4,
 h5,
 h6 {
-	font-weight: 500;
+	font-weight: 700;
+	letter-spacing: -0.01em;
 }

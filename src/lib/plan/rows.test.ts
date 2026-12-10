@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ItemNode, PlanNode } from '#lib/calc/planner';
-import { allParentPaths, rootId, rowState, treeRows } from './rows';
+import { allParentPaths, rootId, rowState, stepProgress, treeRows } from './rows';
 
 const node = (key: string, children: PlanNode[] = [], over: Partial<ItemNode> = {}): ItemNode => ({
 	kind: 'item',
@@ -89,5 +89,18 @@ describe('treeRows', () => {
 
 	it('lists the rows that have children', () => {
 		expect(allParentPaths(roots)).toEqual(['item:a', 'item:a.0']);
+	});
+});
+
+describe('stepProgress', () => {
+	it('counts every item step, open or not, and leaves out fuel', () => {
+		expect(stepProgress(roots, {})).toEqual({ covered: 0, total: 4 });
+	});
+
+	it('counts covered steps and skips the steps below them', () => {
+		const covered = (key: string, children: PlanNode[] = []) =>
+			node(key, children, { fromInventory: 2 });
+		const plan: PlanNode[] = [node('a', [covered('b', [node('c')])]), covered('d')];
+		expect(stepProgress(plan, { b: 2, d: 2 })).toEqual({ covered: 2, total: 3 });
 	});
 });

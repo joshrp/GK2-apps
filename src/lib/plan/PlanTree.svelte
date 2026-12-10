@@ -7,13 +7,14 @@ import { blockedNotes } from './blockedNotes.svelte';
 import { inventory, parseCount } from './inventory.svelte';
 import { recipeChoices } from './recipeChoices.svelte';
 import { recipeLabel } from './recipeLabel';
-import { allParentPaths, treeRows } from './rows';
+import { allParentPaths, stepProgress, treeRows } from './rows';
 
 let { roots, levels }: { roots: PlanNode[]; levels: PerkLevels } = $props();
 
 /** Rows opened or closed by hand; the rest follow their inventory state. */
 let overrides: Map<string, boolean> = $state(new Map());
 const rows = $derived(treeRows(roots, inventory.counts, overrides));
+const progress = $derived(stepProgress(roots, inventory.counts));
 
 function toggle(path: string, expanded: boolean) {
 	overrides = new Map(overrides).set(path, !expanded);
@@ -65,6 +66,19 @@ const showNote = (note: string) => (field: HTMLTextAreaElement) => {
 	if (field.value !== note && !(note === '' && field.value.trim() === '')) field.value = note;
 };
 
+/**
+ * The row whose empty Blocked box was opened with "Add note". Rows show the box only while they
+ * have a note or are this row, so an unused column stays narrow.
+ */
+let openNote: string | null = $state(null);
+
+const focusField = (field: HTMLTextAreaElement) => field.focus();
+
+/** Leaving an opened box with nothing in it folds it back to "Add note". */
+function onNoteBlur(path: string, text: string) {
+	if (openNote === path && text.trim() === '') openNote = null;
+}
+
 const LEAF_NOTES: Record<NonNullable<ItemNode['leafReason']>, string> = {
 	noRecipe: 'Gather / buy',
 	anyOf: 'Gather / buy, any of these',
@@ -80,6 +94,7 @@ const iconFor = (node: PlanNode) =>
 
 <div class="tree-head">
 	<h3>Steps</h3>
+	<span class="progress">{progress.covered} of {progress.total} covered</span>
 	<button class="link" type="button" onclick={() => setAll(true)}>Expand all</button>
 	<button class="link" type="button" onclick={() => setAll(false)}>Collapse all</button>
 	<span class="hint">Enter what you have to open a step; blank means not checked yet.</span>
@@ -91,10 +106,11 @@ const iconFor = (node: PlanNode) =>
 			<th scope="col">Item</th>
 			<th scope="col" class="num">Need</th>
 			<th scope="col">Have</th>
+			<th scope="col">Status</th>
+			<th scope="col">Station</th>
 			<th scope="col">Blocked</th>
 			<th scope="col" class="num">Crafts</th>
 			<th scope="col" class="num">Spare</th>
-			<th scope="col">Station</th>
 			<th scope="col" class="more-cell"><span class="visually-hidden">Details</span></th>
 		</tr>
 	</thead>
@@ -140,14 +156,15 @@ const iconFor = (node: PlanNode) =>
 					</span>
 					{#if node.kind === 'item'}
 						<!-- Phones: the row's status at a glance, as Have and Station sit in the details. -->
-						{#if row.state === 'covered' || row.state === 'short' || node.craft?.notBuilt}
+						{@const notBuilt = node.craft?.notBuilt && row.state !== 'covered'}
+						{#if row.state === 'covered' || row.state === 'short' || notBuilt}
 							<span class="glance" aria-hidden="true">
 								{#if row.state === 'covered'}
 									<span class="ok">Covered</span>
 								{:else if row.state === 'short'}
-									<span>Short {shortBy(node)}</span>
+									<span class="warn">Short {shortBy(node)}</span>
 								{/if}
-								{#if node.craft?.notBuilt}
+								{#if notBuilt}
 									<span class="flag">Not built</span>
 								{/if}
 							</span>
@@ -196,30 +213,19 @@ const iconFor = (node: PlanNode) =>
 						{/if}
 						{#if invalid[row.path]}
 							<span class="note-inline error">Whole number, 0 or more</span>
-						{:else if row.state === 'covered'}
-							<span class="state ok">Covered</span>
-						{:else if row.state === 'short'}
-							<span class="state">Short {shortBy(node)}</span>
 						{/if}
 					{/if}
 				</td>
-				<td class="blocked" data-label="Blocked">
+				<td class="status" class:blank={node.kind !== 'item'} data-label="Status">
 					{#if node.kind === 'item'}
-						{@const key = node.key}
-						<textarea
-							class="note-field"
-							rows="1"
-							aria-label="Blocked {node.name}"
-							oninput={(e) => blockedNotes.set(key, e.currentTarget.value)}
-							{@attach showNote(blockedNotes.get(key))}
-						></textarea>
+						{#if row.state === 'covered'}
+							<span class="ok">Covered</span>
+						{:else if row.state === 'short'}
+							<span class="warn">Short {shortBy(node)}</span>
+						{:else if row.state === 'unchecked'}
+							<span class="unchecked">Not checked</span>
+						{/if}
 					{/if}
-				</td>
-				<td class="num crafts" class:blank={!(node.kind === 'item' && node.craft)} data-label="Crafts">
-					{node.kind === 'item' && node.craft ? node.craft.crafts : ''}
-				</td>
-				<td class="num spare" class:blank={!(node.kind === 'item' && node.craft?.spare)} data-label="Spare">
-					{node.kind === 'item' && node.craft?.spare ? node.craft.spare : ''}
 				</td>
 				<td
 					class="stations"
@@ -238,11 +244,42 @@ const iconFor = (node: PlanNode) =>
 									</li>
 								{/each}
 							</ul>
-							{#if node.craft.notBuilt}
+							{#if node.craft.notBuilt && row.state !== 'covered'}
 								<span class="flag">Not built</span>
 							{/if}
 						{/if}
 					{/if}
+				</td>
+				<td class="blocked" data-label="Blocked">
+					{#if node.kind === 'item'}
+						{@const key = node.key}
+						{@const note = blockedNotes.get(key)}
+						{#if note !== '' || openNote === row.path}
+							<textarea
+								class="note-field"
+								rows="1"
+								aria-label="Blocked {node.name}"
+								oninput={(e) => blockedNotes.set(key, e.currentTarget.value)}
+								onfocus={() => (openNote = row.path)}
+								onblur={(e) => onNoteBlur(row.path, e.currentTarget.value)}
+								{@attach showNote(note)}
+								{@attach openNote === row.path && note === '' ? focusField : undefined}
+							></textarea>
+						{:else}
+							<button
+								class="link add-note"
+								type="button"
+								aria-label="Add blocked note for {node.name}"
+								onclick={() => (openNote = row.path)}>Add note</button
+							>
+						{/if}
+					{/if}
+				</td>
+				<td class="num crafts" class:blank={!(node.kind === 'item' && node.craft)} data-label="Crafts">
+					{node.kind === 'item' && node.craft ? node.craft.crafts : ''}
+				</td>
+				<td class="num spare" class:blank={!(node.kind === 'item' && node.craft?.spare)} data-label="Spare">
+					{node.kind === 'item' && node.craft?.spare ? node.craft.spare : ''}
 				</td>
 				<td class="more-cell">
 					{#if node.kind === 'item'}
@@ -290,6 +327,11 @@ const iconFor = (node: PlanNode) =>
 	.link:focus-visible {
 		outline: none;
 		border-bottom-color: var(--color-focus);
+	}
+
+	.add-note {
+		color: var(--color-muted);
+		white-space: nowrap;
 	}
 
 	.tree {
@@ -388,6 +430,7 @@ const iconFor = (node: PlanNode) =>
 	}
 
 	.hint {
+		color: var(--color-muted);
 		font-size: var(--font-size-sm);
 	}
 
@@ -445,7 +488,20 @@ const iconFor = (node: PlanNode) =>
 	}
 
 	.ok {
-		color: var(--color-focus);
+		color: var(--color-ok);
+	}
+
+	.progress {
+		color: var(--color-muted);
+		font-size: var(--font-size-sm);
+	}
+
+	.status {
+		white-space: nowrap;
+	}
+
+	.unchecked {
+		color: var(--color-muted);
 	}
 
 	.recipe {
@@ -527,7 +583,7 @@ const iconFor = (node: PlanNode) =>
 		.tree {
 			--indent: 16px;
 			--lead: 68px;
-			--guide: #5a5346;
+			--guide: #55606a; /* between flint and pebble: visible, but behind the text */
 		}
 
 		.tree,
@@ -709,6 +765,7 @@ const iconFor = (node: PlanNode) =>
 		}
 
 		.have,
+		.status,
 		.blocked,
 		.crafts,
 		.spare,
@@ -718,6 +775,7 @@ const iconFor = (node: PlanNode) =>
 		}
 
 		.open .have,
+		.open .status:not(.blank),
 		.open .blocked,
 		.open .crafts:not(.blank),
 		.open .spare:not(.blank),
@@ -746,6 +804,10 @@ const iconFor = (node: PlanNode) =>
 
 		.open .blocked .note-field {
 			flex: 1;
+		}
+
+		.add-note {
+			min-height: 40px;
 		}
 
 		.count {

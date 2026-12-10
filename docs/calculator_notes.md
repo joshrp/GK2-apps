@@ -25,7 +25,8 @@ Where they differ, this file wins.
 - **Later:** unlock requirements (the spec's nice-to-have (d)).
 - **Dropped (2026-11-06):** the "Load newer data file" button, and with it the `schemaVersion`
   warning (the built-in data is the only data); the craft-order list grouped by station (spec
-  nice-to-have (c)). A newer export is taken in by replacing `data_export/` and running the tests.
+  nice-to-have (c)). A newer export is taken in by replacing `data_export/`, running
+  `npm run icons:outline` (see Icons) and running the tests.
 
 ## Perk levels (parked item, settled)
 
@@ -54,6 +55,10 @@ Where they differ, this file wins.
 - `data_export/icons/` (854 PNGs, 3.4 MB) is committed. `src/lib/data/icons.ts` imports them
   with `?no-inline`, so the build ships each as its own file instead of inlining them into the
   script. Pixelated scaling; a "?" box when there's no icon.
+- The export draws item icons with a pure-blue (`#0000ff`) outline. `npm run icons:outline`
+  (`scripts/recolour-icon-outlines.mjs`) rewrites those pixels in place to dark slate `#121518`,
+  a step darker than the page background (added 2026-12-10). Run it after every new export; a
+  second run changes nothing.
 
 ## Calculator
 

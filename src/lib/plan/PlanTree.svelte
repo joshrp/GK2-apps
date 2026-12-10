@@ -323,6 +323,7 @@ const iconFor = (node: PlanNode) =>
 	}
 
 	.hint {
+		color: var(--color-muted);
 		font-size: var(--font-size-sm);
 	}
 
@@ -380,7 +381,7 @@ const iconFor = (node: PlanNode) =>
 	}
 
 	.ok {
-		color: var(--color-focus);
+		color: var(--color-ok);
 	}
 
 	.recipe {

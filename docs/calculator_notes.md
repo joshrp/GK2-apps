@@ -43,7 +43,8 @@ Where they differ, this file wins.
 - **Calculator**, top to bottom, separated by full-width 2px white lines:
   1. **Targets**: heading with Show hidden and, when any counts are entered, "Clear my
      inventory"; the search picker and the target list.
-  2. **Steps**: the plan tree, full width (scrolls sideways if the window is narrow).
+  2. **Steps**: the plan tree, full width (scrolls sideways if the window is narrow; on phones,
+     compact rows instead, see Phones under Steps tree).
   3. **Totals** (max 560px wide, no box): Required items (with furnace fuel), Required buildings /
      tools, Stations to build.
 - **Days** and **Stations** are described below.
@@ -95,6 +96,18 @@ Where they differ, this file wins.
 - Station column: alternatives stacked, "To build" tag, amber "Not built" flag when none is owned
   or being built, "Station unknown" when the data has none.
 - Fuel rows ("Fuel N units"); building targets and stations being built are their own rows.
+  Fuel rows keep an empty icon space so "Fuel" lines up with the names.
+
+### Phones (Steps tree, below 600px)
+Added 666b06f (2026-11-14); fitted to the Status column on 2026-12-10.
+- Each step is a compact row: arrow, icon, name, need, and a short status line (Covered,
+  Short N, Not built; no "Not built" on a covered row). The header row is hidden.
+- A details button (chevron) at the end opens, underneath and labelled: Have, Status, Station,
+  Blocked, Crafts, Spare, and the recipe choice. Empty Status, Crafts, Spare and Station are left
+  out. An open row hides its short status line, as the details show it.
+- Levels indent 16px with faint tree lines and an elbow into each child row.
+- Arrows, details buttons, fields, "Add note" and Expand/Collapse all are at least 40px to tap;
+  text fields use 16px text so phones don't zoom in.
 
 ### Inventory (Have column)
 - One count per item key, shared by every row of that item and used up once across the plan.
@@ -170,6 +183,8 @@ on `wooden_anvil_place`).
 ### Stations tab
 - One row per station: icon, name, location, an "I have this" checkbox, and its build cost (the
   Place cost), one cost item per line.
+- Phones (below 600px, 3fe7a20): icon, name, location and the tick box on one line, the build
+  cost on a second line as one comma-separated list; the Build cost header is hidden.
 - Saved in browser storage.
 - Starting stations are ticked by default, but not locked: they can be unticked like any other.
   - Sawhorse, Woodworking Workbench I, Wooden Anvil, Kitchen Oven, Kitchen Table, Compost Pile,
@@ -256,12 +271,13 @@ used instead of the export's (outputs unchanged):
 - **"Any of" groups that aren't quality tiers** (skin, skulls, bones, heart, brain, guts) are one
   gather line, e.g. "Skin (any) × N", with one inventory count.
 
-## Status (2026-11-14)
+## Status (2026-12-10)
 
 Steps 1–10 below are built (82b4adc, f889711, 28caa0a, 27fe81f, plus these notes). The
 `calculator` branch was pushed and merged into `main` (fast-forward) on 2026-11-07, 2026-11-12
-and 2026-11-14; everything under "Added since" is in `main`. GitHub
-Pages isn't enabled yet, so the deploy job doesn't publish anything.
+and 2026-11-14, and merged again on 2026-12-10 (merge commit e103a62, not yet pushed);
+everything under "Added since" is in `main`. GitHub Pages isn't enabled yet, so the deploy job
+doesn't publish anything.
 
 ### Added since (2026-11-07)
 - Target order (d1645e7): ↑/↓ buttons, saved order, focus kept at the ends; steps say "N used
@@ -282,6 +298,21 @@ Pages isn't enabled yet, so the deploy job doesn't publish anything.
   hypno devices raise the week's zombie limit). Merged into `main` and pushed 2026-11-14.
 - Lacquer fixed to 1 Night flower → 1 Lacquer at Laboratory I (see Recipe fixes above).
   Merged into `main` and pushed 2026-11-14.
+- Phone layouts, committed straight to `main` and pushed 2026-11-14 (noted here 2026-12-10):
+  the Steps tree on phones (666b06f, see Phones under Steps tree above) and each station's build
+  cost on its own line on phones (3fe7a20).
+
+### Added since (2026-12-10)
+Committed on `calculator` and merged into `main` (e103a62); not yet pushed.
+- Restyle (c793c3a): IBM Plex Sans from Google Fonts, headings at 700, tabular digits; a stone
+  palette (slate, shale, flint, limestone, tarn blue for focus, moss for covered, iron ore for
+  warnings) in `src/lib/styles/tokens.css`; item icons' blue outline recoloured to dark slate by
+  `npm run icons:outline` (see Icons above).
+- Steps table and inventory (6c60dae): "Add note" in place of an empty Blocked box, Station moved
+  up after Have, the Status column and "N of M covered", and the inventory always saved with
+  "Clear my inventory" (see Steps tree, Inventory and Blocked column above).
+- The merge combined these with the phone layout: on phones Status is a row in the details,
+  "Add note" is 40px tall, and the tree lines use the new palette.
 
 ### Not built yet (from the spec)
 - **Unlock requirements** (nice-to-have (d)): "needs tech: …", or "unlock: unknown" where the
@@ -296,7 +327,8 @@ Pages isn't enabled yet, so the deploy job doesn't publish anything.
   station costs and the 6 station locations supplied by hand, and the wrong ingredients for
   Paint and Lacquer
   (`src/lib/calc/stationFixes.ts`).
-- Layout is desktop only; styling to be revisited after use.
+- Phones: only the Steps tree and the Stations build costs have their own layout (below 600px);
+  the other tabs haven't been checked on phones yet.
 - Searching "Chest" lists two buildings both named "Chest". Not looked into yet: check whether
   they're different buildings or a duplicate the `X`/`X_place` merge missed.
 

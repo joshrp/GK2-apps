@@ -18,8 +18,8 @@ Where they differ, this file wins.
 - **No game-state switches.** None of `church_better`, `zombie_conveyor_transporter_ready` or
   `basement_blockage_*` appears in an amount the calculator reads (only in a church upgrade action
   and in blockage crafts with no outputs). Spec open question 2 is closed.
-- **In the first build:** Show hidden, Remember my inventory, and the remembered recipe choice per
-  item.
+- **In the first build:** Show hidden, Remember my inventory (replaced 2026-12-10 by always
+  saving, with "Clear my inventory"), and the remembered recipe choice per item.
 - **Targets are saved** in browser storage and stay until you remove them (agreed 2026-11-06).
   Show hidden is saved too, and so are "Build this" choices (until undone with "Don't build").
 - **Later:** unlock requirements (the spec's nice-to-have (d)).
@@ -41,8 +41,8 @@ Where they differ, this file wins.
   top on scroll. (Days added 2026-11-07.)
 - **Perks** holds the existing perk panel (450px wide), including its own footnote.
 - **Calculator**, top to bottom, separated by full-width 2px white lines:
-  1. **Targets**: heading with the options (Show hidden, Remember my inventory), the search
-     picker and the target list.
+  1. **Targets**: heading with Show hidden and, when any counts are entered, "Clear my
+     inventory"; the search picker and the target list.
   2. **Steps**: the plan tree, full width (scrolls sideways if the window is narrow).
   3. **Totals** (max 560px wide, no box): Required items (with furnace fuel), Required buildings /
      tools, Stations to build.
@@ -78,7 +78,13 @@ Where they differ, this file wins.
   hand stay with their target when it moves. (Drag and drop was considered and left for later.)
 
 ### Steps tree
-- Columns: Item | Need | Have | Blocked | Crafts | Spare | Station.
+- Columns: Item | Need | Have | Status | Station | Blocked | Crafts | Spare. (Station moved up
+  from last on 2026-12-10, so where to craft is visible without scrolling sideways.)
+- Status column (2026-12-10): "Not checked" (grey), "Short N" (amber) or "Covered" (green) on
+  item rows. "N used above" and the invalid-count message stay under the Have box. A covered row
+  doesn't show the "Not built" flag, as nothing needs crafting there.
+- "N of M covered" next to the Steps heading counts item steps, open or not. Steps below a
+  covered item aren't needed, so they aren't counted; Fuel and building rows aren't steps.
 - Under the item name: "Gather / buy" on Required items, "N from spare", "Tier not guaranteed"
   (amber), and a recipe dropdown when there are several recipes.
 - Recipe dropdown options read "inputs → amount made · station", e.g.
@@ -94,6 +100,7 @@ Where they differ, this file wins.
 - One count per item key, shared by every row of that item and used up once across the plan.
 - Blank = not checked yet: the row stays collapsed and shows its need. A count below the need
   shows "Short N" and opens the row for the shortfall only. Enough shows a green "Covered".
+  These states show in the Status column.
   0 is not blank (checked, have none). Invalid text gets a red border and isn't used.
 - The Have field always shows the full count entered. When earlier steps in the plan have
   already used some of it, the step says "N used above" (agreed 2026-11-07), so "Have 6 · 5 used
@@ -102,8 +109,11 @@ Where they differ, this file wins.
   count on a row puts it back to the automatic rule.
 - Text stays white on covered rows (no dimming). The Have field is only on tree rows, not in the
   Required items list.
-- Remember my inventory: off by default (inventory starts empty each visit). On saves the counts
-  on every change; turning it off deletes the saved counts.
+- Counts are saved on every change and come back on the next visit (2026-12-10; this replaced
+  the "Remember my inventory" option, which was off by default and lost counts on reload).
+  "Clear my inventory", next to Show hidden and shown only when there are counts, sets every
+  count back to blank and deletes the saved ones, with no confirmation; focus then goes to the
+  search box. Counts saved under the old option carry over; the option's key is removed on load.
 
 ### Blocked column
 Agreed 2026-11-12.
@@ -113,6 +123,9 @@ Agreed 2026-11-12.
 - One note per item key, like Have: it shows on every row of that item, and stays with the item
   when targets are reordered or recipes change.
 - Item rows only: building/target rows and Fuel rows have no box.
+- An item with no note shows an "Add note" link instead of the box, so the column stays narrow
+  (agreed 2026-12-10). The link opens the box with the cursor in it; leaving a box empty folds
+  it back to the link.
 - Saved in browser storage on every change, until cleared. Clearing the box (or leaving only
   spaces) deletes the note. Notes for items no longer in the plan are kept and come back with
   the item. No Remember option, no "clear all", no length limit.
@@ -127,7 +140,7 @@ Agreed 2026-11-12.
 | `gk2calc.showHidden` | Show hidden option |
 | `gk2calc.buildChoices` | stations chosen with "Build this" |
 | `gk2calc.recipeChoices` | recipe chosen per item |
-| `gk2calc.rememberInventory`, `gk2calc.inventory` | Remember option and the counts |
+| `gk2calc.inventory` | Have counts (the old `gk2calc.rememberInventory` key is removed on load) |
 | `gk2calc.blocked` | Blocked note per item |
 
 Each store drops unusable saved data, says so in a dismissible warning, and warns when the

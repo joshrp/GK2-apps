@@ -1,6 +1,9 @@
-/** localStorage key for the "Remember my inventory" option. */
-export const REMEMBER_KEY = 'gk2calc.rememberInventory';
-/** localStorage key for the counts, written only while "Remember my inventory" is on. */
+/**
+ * localStorage key of the old "Remember my inventory" option (dropped 2026-12-10: counts are now
+ * always saved). Removed on load.
+ */
+export const OLD_REMEMBER_KEY = 'gk2calc.rememberInventory';
+/** localStorage key for the counts. */
 export const COUNTS_KEY = 'gk2calc.inventory';
 
 const FORMAT_VERSION = 1;
@@ -50,21 +53,24 @@ export function serializeCounts(counts: Counts): string {
 }
 
 /**
- * What the player already has, by item key (item id, quality family or group id). Starts empty on
- * every load; with "Remember my inventory" on, counts are saved on every change and read back.
+ * What the player already has, by item key (item id, quality family or group id). Saved on every
+ * change and read back on load, until cleared with "Clear my inventory".
  * A key that isn't set means "not checked yet" (blank), which is not the same as 0.
  */
 export class InventoryStore {
 	readonly #getStorage: () => Storage;
 
 	counts: Counts = $state({});
-	remember = $state(false);
 	problems: InventoryProblem[] = $state([]);
+
+	get isEmpty(): boolean {
+		return Object.keys(this.counts).length === 0;
+	}
 
 	get warnings(): string[] {
 		const messages: string[] = [];
 		if (this.problems.some((p) => p.kind === 'unreadable')) {
-			messages.push("Some remembered inventory couldn't be read and was dropped.");
+			messages.push("Some saved inventory couldn't be read and was dropped.");
 		}
 		if (this.problems.some((p) => p.kind === 'storageBlocked')) {
 			messages.push("Your browser is blocking storage, so your inventory can't be remembered.");
@@ -76,12 +82,14 @@ export class InventoryStore {
 		this.#getStorage = getStorage;
 	}
 
-	/** Reads the option, and the counts when it's on. */
+	/**
+	 * Reads the saved counts. Counts saved under the old Remember option are in the same place, so
+	 * they carry over; only the option itself is removed.
+	 */
 	load(): void {
 		try {
 			const storage = this.#getStorage();
-			this.remember = storage.getItem(REMEMBER_KEY) === 'true';
-			if (!this.remember) return;
+			storage.removeItem(OLD_REMEMBER_KEY);
 			const { counts, problems } = parseCounts(storage.getItem(COUNTS_KEY));
 			this.counts = counts;
 			this.problems = problems;
@@ -106,17 +114,14 @@ export class InventoryStore {
 			if (!Number.isInteger(count) || count < 0 || this.counts[key] === count) return;
 			this.counts = { ...this.counts, [key]: count };
 		}
-		if (this.remember) this.#saveCounts();
+		this.#saveCounts();
 	}
 
-	/** Turns "Remember my inventory" on (saves the counts now) or off (forgets the saved ones). */
-	setRemember(remember: boolean): void {
-		this.remember = remember;
+	/** "Clear my inventory": every count back to blank, and the saved counts deleted. */
+	clear(): void {
+		this.counts = {};
 		try {
-			const storage = this.#getStorage();
-			storage.setItem(REMEMBER_KEY, String(remember));
-			if (remember) storage.setItem(COUNTS_KEY, serializeCounts(this.counts));
-			else storage.removeItem(COUNTS_KEY);
+			this.#getStorage().removeItem(COUNTS_KEY);
 		} catch {
 			this.#blocked();
 		}

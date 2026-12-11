@@ -6,6 +6,11 @@ import { buildChoices } from '#lib/stations/buildChoices.svelte';
 
 let { plan }: { plan: Plan } = $props();
 
+/** Station groups still to get: a group is left out once one of its stations is ticked as owned. */
+const neededStations = $derived(
+	plan.stationGroups.filter((group) => !group.some((s) => s.status === 'owned'))
+);
+
 const costNote = (id: string) =>
 	gameModel.stations.find((s) => s.id === id)?.cost.kind === 'comesWithGame'
 		? 'Comes with the game'
@@ -46,28 +51,20 @@ const costNote = (id: string) =>
 	{/if}
 </section>
 
-<section aria-labelledby="stations-heading">
-	<h3 id="stations-heading">Required buildings / tools</h3>
-	{#if plan.stationGroups.length === 0}
-		<p>None.</p>
-	{:else}
+{#if neededStations.length > 0}
+	<section aria-labelledby="stations-heading">
+		<h3 id="stations-heading">Required buildings / tools</h3>
 		<ul class="list">
-			{#each plan.stationGroups as group (group.map((s) => s.id).join('|'))}
-				{@const ready = group.some((s) => s.status !== 'missing')}
+			{#each neededStations as group (group.map((s) => s.id).join('|'))}
+				{@const ready = group.some((s) => s.status === 'toBuild')}
 				<li class="line">
 					<span class="name">{group.map((s) => s.name).join(' or ')}</span>
-					<span class="status" class:missing={!ready}
-						>{group.some((s) => s.status === 'owned')
-							? 'Have'
-							: ready
-								? 'To build'
-								: 'Not built'}</span
-					>
+					<span class="status" class:missing={!ready}>{ready ? 'To build' : 'Not built'}</span>
 				</li>
 			{/each}
 		</ul>
-	{/if}
-</section>
+	</section>
+{/if}
 
 {#if plan.stationsToBuild.length > 0}
 	<section aria-labelledby="build-heading">

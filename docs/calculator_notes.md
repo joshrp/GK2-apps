@@ -234,7 +234,9 @@ on `wooden_anvil_place`).
    build" undoes it. Stations without a known cost show "Comes with the game" or "Build cost
    unknown" instead of the button. Ticking a station on the Stations tab stops it being built.
 4. "Required buildings / tools" lists each station group the plan uses ("Iron Anvil or Steel
-   Anvil" is one line), marked Have, To build or Not built.
+   Anvil" is one line) that you don't have yet, marked To build or Not built. Since 2026-12-11 a
+   group is left out once one of its stations is ticked on the Stations tab, and the section is
+   hidden when nothing is left. The Steps table still shows every station.
 
 ### Display
 - Where a recipe can be done at two or more stations (128 recipes), the stations are stacked in

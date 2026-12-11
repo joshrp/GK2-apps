@@ -24,7 +24,7 @@ function setAll(expanded: boolean) {
 	overrides = new Map(allParentPaths(roots).map((p) => [p, expanded]));
 }
 
-/** Phones only: rows whose details (Have, Blocked, Crafts, Spare, Station) are shown. */
+/** Phones only: rows whose details (Have, Status, Station, Blocked) are shown. */
 let detailsOpen: Set<string> = $state(new Set());
 
 function toggleDetails(path: string) {
@@ -109,8 +109,6 @@ const iconFor = (node: PlanNode) =>
 			<th scope="col">Status</th>
 			<th scope="col">Station</th>
 			<th scope="col">Blocked</th>
-			<th scope="col" class="num">Crafts</th>
-			<th scope="col" class="num">Spare</th>
 			<th scope="col" class="more-cell"><span class="visually-hidden">Details</span></th>
 		</tr>
 	</thead>
@@ -274,12 +272,6 @@ const iconFor = (node: PlanNode) =>
 							>
 						{/if}
 					{/if}
-				</td>
-				<td class="num crafts" class:blank={!(node.kind === 'item' && node.craft)} data-label="Crafts">
-					{node.kind === 'item' && node.craft ? node.craft.crafts : ''}
-				</td>
-				<td class="num spare" class:blank={!(node.kind === 'item' && node.craft?.spare)} data-label="Spare">
-					{node.kind === 'item' && node.craft?.spare ? node.craft.spare : ''}
 				</td>
 				<td class="more-cell">
 					{#if node.kind === 'item'}
@@ -557,7 +549,7 @@ const iconFor = (node: PlanNode) =>
 
 	/*
 	 * Phones: each step is a compact row (arrow, icon, name, need, status at a glance) with a
-	 * details button; Have, Blocked, Crafts, Spare, Station and the recipe show underneath when
+	 * details button; Have, Status, Station, Blocked and the recipe show underneath when
 	 * it's open. Tap targets are at least 40px.
 	 */
 	@media (max-width: 600px) {
@@ -767,8 +759,6 @@ const iconFor = (node: PlanNode) =>
 		.have,
 		.status,
 		.blocked,
-		.crafts,
-		.spare,
 		.stations,
 		tr:not(.open) .recipe {
 			display: none;
@@ -777,8 +767,6 @@ const iconFor = (node: PlanNode) =>
 		.open .have,
 		.open .status:not(.blank),
 		.open .blocked,
-		.open .crafts:not(.blank),
-		.open .spare:not(.blank),
 		.open .stations:not(.blank) {
 			display: flex;
 			flex-wrap: wrap;

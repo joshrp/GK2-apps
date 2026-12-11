@@ -79,8 +79,10 @@ Where they differ, this file wins.
   hand stay with their target when it moves. (Drag and drop was considered and left for later.)
 
 ### Steps tree
-- Columns: Item | Need | Have | Status | Station | Blocked | Crafts | Spare. (Station moved up
-  from last on 2026-12-10, so where to craft is visible without scrolling sideways.)
+- Columns: Item | Need | Have | Status | Station | Blocked. (Station moved up from last on
+  2026-12-10, so where to craft is visible without scrolling sideways. The Crafts and Spare
+  columns were removed on 2026-12-11; the planner still works both out, and "N from spare"
+  still shows under the item name.)
 - Status column (2026-12-10): "Not checked" (grey), "Short N" (amber) or "Covered" (green) on
   item rows. "N used above" and the invalid-count message stay under the Have box. A covered row
   doesn't show the "Not built" flag, as nothing needs crafting there.
@@ -103,8 +105,7 @@ Added 666b06f (2026-11-14); fitted to the Status column on 2026-12-10.
 - Each step is a compact row: arrow, icon, name, need, and a short status line (Covered,
   Short N, Not built; no "Not built" on a covered row). The header row is hidden.
 - A details button (chevron) at the end opens, underneath and labelled: Have, Status, Station,
-  Blocked, Crafts, Spare, and the recipe choice. Empty Status, Crafts, Spare and Station are left
-  out. An open row hides its short status line, as the details show it.
+  Blocked, and the recipe choice. Empty Status and Station are left out. An open row hides its short status line, as the details show it.
 - Levels indent 16px with faint tree lines and an elbow into each child row.
 - Arrows, details buttons, fields, "Add note" and Expand/Collapse all are at least 40px to tap;
   text fields use 16px text so phones don't zoom in.

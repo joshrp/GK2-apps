@@ -44,7 +44,7 @@ Pick one or more target items or buildings with quantities. Enter what you alrea
 - Fuel (`fire`) is listed separately as **furnace fuel units**, not as an item.
 
 ## Output layout (side by side)
-1. **Expandable tree**: each step shows the item, the amount needed, the number of crafts, any spare, and the **station**. Where a recipe runs at several stations it lists them all ("Iron Anvil or Steel Anvil").
+1. **Expandable tree**: each step shows the item, the amount needed and the **station**. (The number of crafts and any spare were dropped from the table on 2026-12-11; the planner still works them out, and spare used shows as "N from spare" under the item name.) Where a recipe runs at several stations it lists them all ("Iron Anvil or Steel Anvil").
 2. **Flat list**: Required items with totals, fuel units, and **Required buildings / tools**. That last group is every distinct station the plan uses (e.g. Iron Anvil, Circular Saw, Distillation Cube).
 - Nice-to-have, later: (c) a craft-order list grouped by station; (d) unlock requirements ("needs tech: …", or "unlock: unknown" where the data has no source).
 

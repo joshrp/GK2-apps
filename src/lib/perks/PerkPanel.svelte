@@ -82,7 +82,7 @@ const focusIfReturning = (el: HTMLElement) => {
 
 <svelte:document onclick={onDocumentClick} onkeydown={onDocumentKeydown} />
 
-<h2>Perk levels</h2>
+<h2>Your perk levels</h2>
 
 {#if perkLevels.warnings.length > 0}
 	<div class="warning" role="status">

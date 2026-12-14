@@ -51,7 +51,8 @@ Where they differ, this file wins.
   3. **Totals** (max 560px wide, no box): Required items (with furnace fuel), Required buildings /
      tools, Stations to build.
 - **Days** and **Stations** are described below.
-- The footer note "Conveyors and Zombies are not included at this time" is on every tab.
+- There's no footer: "Conveyors and Zombies are not included at this time" was removed once
+  they were (conveyor_zombie_notes.md, step 8). Zombies is a fifth tab, after Perks.
 - The app always opens on the Calculator tab; the chosen tab isn't remembered.
 
 ## Icons

@@ -155,8 +155,17 @@ Build order for step 7, each with tests, the three checks and a check-in:
 Each step ends with tests, all three checks passing, and a stop to check in.
 
 Steps 1–6, 7a–7c are done and merged into `main` (2026-12-14); 7d is done on `conveyors`;
-step 8 is next. The footer
-"Conveyors and Zombies are not included at this time" stays until step 8.
+step 8 is done on `conveyors`:
+- The footer "Conveyors and Zombies are not included at this time" is removed.
+- Phones: the five tabs don't fit, so the tab bar scrolls sideways on its own (no scrollbar);
+  choosing a tab scrolls it fully into view. Before, the whole page scrolled sideways.
+- Steps: "· Grumbles" stays on one line with its station.
+- Perks tab heading is "Your perk levels".
+- Seen and left as they are (agreed 2026-12-14): the phone Stations tab's "Worked by"
+  dropdown has no label; Rusty Armor's "Assembly bench" (`conveyor_woodworkbench`) reads like
+  a fourth Assembly bench, as that's its name in the data. Not yet raised: below about 900 px
+  wide, the long conveyor recipe labels ("… · Assembly bench I or Assembly bench II or
+  Assembly bench III") widen the Steps table so it scrolls sideways.
 
 1. Branch `conveyors` from `main`, and these notes.
 2. Model: let conveyor crafts and zombie crafts through `isUsableCraft` and the hidden rule in

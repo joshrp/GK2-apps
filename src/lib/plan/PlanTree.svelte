@@ -242,7 +242,9 @@ const iconFor = (node: PlanNode) =>
 							<ul class="station-list">
 								{#each node.craft.stations as station (station.id)}
 									<li>
-										{station.name}{#if station.id === node.craft.workerStation}{` · ${node.craft.worker}`}{/if}{#if station.status === 'toBuild'}
+										{station.name}{#if station.id === node.craft.workerStation}<span class="worker"
+												>{` · ${node.craft.worker}`}</span
+											>{/if}{#if station.status === 'toBuild'}
 											<span class="tag">To build</span>{/if}
 									</li>
 								{/each}
@@ -534,6 +536,11 @@ const iconFor = (node: PlanNode) =>
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	/* "· Grumbles" wraps as a whole, never splitting the zombie's name from the dot. */
+	.worker {
+		white-space: nowrap;
 	}
 
 	.flag {

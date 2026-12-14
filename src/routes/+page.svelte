@@ -30,8 +30,14 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
 	const next = moves[e.key];
 	if (next === undefined) return;
 	e.preventDefault();
-	current = tabs[next].id;
+	select(tabs[next].id);
 	document.getElementById(`tab-${current}`)?.focus();
+}
+
+/** Shows a tab's panel and scrolls the tab fully into view, if the tab bar scrolls (phones). */
+function select(id: TabId) {
+	current = id;
+	document.getElementById(`tab-${id}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 </script>
 
@@ -47,7 +53,7 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
 					aria-selected={current === tab.id}
 					aria-controls="panel-{tab.id}"
 					tabindex={current === tab.id ? 0 : -1}
-					onclick={() => (current = tab.id)}
+					onclick={() => select(tab.id)}
 					onkeydown={(e) => onTabKeydown(e, i)}>{tab.label}</button
 				>
 			{/each}
@@ -93,8 +99,6 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
 			<ZombiesPanel />
 		</div>
 	</main>
-
-	<footer class="footer">Conveyors and Zombies are not included at this time</footer>
 </div>
 
 <style>
@@ -113,13 +117,25 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
 		padding: 0 var(--space-4);
 	}
 
+	/*
+	 * On narrow screens the tabs don't all fit: the tab bar scrolls sideways, not the page. It
+	 * overlaps the header's bottom border (not the tabs, which it would clip), so the chosen tab's
+	 * underline covers the border. No scrollbar: it would sit over the underline.
+	 */
 	.tabs {
 		display: flex;
 		gap: var(--space-1);
+		margin-bottom: -1px;
+		overflow-x: auto;
+		scrollbar-width: none;
 	}
 
 	.tab {
-		margin-bottom: -1px;
+		flex: none;
+	}
+
+	.tab {
+		white-space: nowrap;
 		padding: var(--space-3) var(--space-4);
 		background: none;
 		border: 1px solid transparent;
@@ -148,11 +164,5 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
 
 	.perks {
 		max-width: var(--panel-width);
-	}
-
-	.footer {
-		padding: var(--space-3) var(--space-4);
-		border-top: 1px solid var(--color-line);
-		font-size: var(--font-size-sm);
 	}
 </style>

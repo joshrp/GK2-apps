@@ -5,13 +5,20 @@ import { buildModel, isUsableCraft } from './model';
 import { KNOWN_RECIPE_INPUTS, STATION_FIXES } from './stationFixes';
 
 describe('isUsableCraft', () => {
-	it('excludes dev, conveyor and zombie crafts, and crafts with no guaranteed output', () => {
+	it('excludes dev and zombie-station crafts, and crafts with no guaranteed output', () => {
 		expect(isUsableCraft(craft('plank'))).toBe(true);
 		expect(isUsableCraft(craft('plank', { likelyDev: true }))).toBe(false);
-		expect(isUsableCraft(craft('plank', { flags: ['conveyor'] }))).toBe(false);
 		expect(isUsableCraft(craft('clay_zombie_craft'))).toBe(false);
 		expect(isUsableCraft(craft('plank', { outputs: [] }))).toBe(false);
 		expect(isUsableCraft(craft('plank', { outputs: [output('plank', { chance: 0.5 })] }))).toBe(
+			false
+		);
+	});
+
+	it('includes conveyor crafts, even with "zombie" in the id', () => {
+		expect(isUsableCraft(craft('conv_brick', { flags: ['conveyor'] }))).toBe(true);
+		expect(isUsableCraft(craft('conv_zombie_power', { flags: ['conveyor'] }))).toBe(true);
+		expect(isUsableCraft(craft('conv_brick', { flags: ['conveyor'], likelyDev: true }))).toBe(
 			false
 		);
 	});
@@ -33,6 +40,25 @@ describe('buildModel (fixtures)', () => {
 		);
 		expect(m.producers.get('plank')).toEqual([{ recipeId: 'plank', yield: 2 }]);
 		expect(m.producers.has('chips')).toBe(false);
+	});
+
+	it('lists conveyor recipes after the normal ones, keeping game order within each', () => {
+		const m = buildModel(
+			data({
+				crafts: [
+					craft('conv_ingot_a', { flags: ['conveyor'], outputs: [output('ingot')] }),
+					craft('ingot_a', { outputs: [output('ingot')] }),
+					craft('conv_ingot_b', { flags: ['conveyor'], outputs: [output('ingot')] }),
+					craft('ingot_b', { outputs: [output('ingot')] })
+				]
+			})
+		);
+		expect(m.producers.get('ingot')?.map((p) => p.recipeId)).toEqual([
+			'ingot_a',
+			'ingot_b',
+			'conv_ingot_a',
+			'conv_ingot_b'
+		]);
 	});
 
 	it('lists every guaranteed output of a craft as a producer', () => {
@@ -228,12 +254,52 @@ describe('buildModel (game data)', () => {
 		});
 	});
 
-	it('has no conveyor, zombie or dev recipes', () => {
-		for (const r of m.recipes.values()) expect(r.id).not.toMatch(/zombie/);
+	it('has no dev or zombie-station recipes', () => {
 		const excluded = gk2Data.crafts.filter(
-			(c) => c.likelyDev || c.flags.includes('conveyor') || c.id.includes('zombie')
+			(c) => c.likelyDev || (c.id.includes('zombie') && !c.flags.includes('conveyor'))
 		);
 		for (const c of excluded) expect(m.recipes.has(c.id)).toBe(false);
+	});
+
+	const conveyor = (recipeId: string) =>
+		gk2Data.crafts.find((c) => c.id === recipeId)?.flags.includes('conveyor');
+
+	it('has every conveyor craft as a recipe, at its conveyor stations', () => {
+		const crafts = gk2Data.crafts.filter((c) => c.flags.includes('conveyor'));
+		expect(crafts.length).toBe(69);
+		for (const c of crafts) expect(m.recipes.get(c.id)?.stations).toEqual(c.stations);
+		expect(m.recipes.get('conv_brick')).toMatchObject({
+			inputs: [
+				{ id: 'clay', count: 2 },
+				{ id: 'coal', count: 1 }
+			],
+			outputs: [{ id: 'brick', count: 2 }],
+			stations: ['conveyor_furnace_t1', 'conveyor_furnace_t2']
+		});
+	});
+
+	it('gives conveyor-only items a recipe, Zombie Power and Zombie Mechanism included', () => {
+		for (const id of ['tableware', 'clay_molds', 'zombie_power', 'zombie_mechanism']) {
+			const need = m.resolve({ id, refKind: 'item' });
+			expect(need.kind === 'item' && need.producers.length, id).toBe(1);
+		}
+		expect(m.targets.find((t) => t.id === 'box_vegetables')?.hidden).toBe(false);
+	});
+
+	it('puts the normal recipe first where an item also has a conveyor one', () => {
+		const need = m.resolve({ id: 'ingot_iron', refKind: 'item' });
+		const ids = need.kind === 'item' ? need.producers.map((p) => p.recipeId) : [];
+		expect(ids).toContain('conv_ingot_iron');
+		expect(conveyor(ids[0])).toBe(false);
+		for (const [id, list] of m.producers) {
+			if (list.some((p) => !conveyor(p.recipeId))) {
+				expect(conveyor(list[0].recipeId), id).toBe(false);
+			}
+		}
+	});
+
+	it('lists one Supply: Vegetables recipe per vegetable and tier', () => {
+		expect(m.producers.get('box_vegetables')?.length).toBe(11);
 	});
 
 	it('makes zombie-gathered items Required items', () => {
@@ -325,8 +391,10 @@ describe('buildModel (game data)', () => {
 		expect(at('compost_pile_1')).toEqual(['Garden']);
 		expect(at('compost_pile_2')).toEqual(['Garden']);
 		expect(at('base_locked_door_tower')).toEqual([]);
+		// Rusty Armor's conveyor workbench isn't a building in the export.
 		const unknown = m.stations.filter((s) => s.locations.length === 0).map((s) => s.id);
-		expect(unknown).toEqual(['base_locked_door_tower']);
+		expect(unknown.sort()).toEqual(['base_locked_door_tower', 'conveyor_woodworkbench']);
+		expect(stations.conveyor_woodworkbench?.cost.kind).toBe('unknown');
 	});
 
 	it('has no zombie stations, and every station has a name', () => {
@@ -389,19 +457,28 @@ describe('buildModel (game data)', () => {
 		);
 	});
 
-	it('hides zombie and conveyor buildings, but not the home Millstone', () => {
+	it('hides zombie buildings, but not conveyor ones or the home Millstone', () => {
 		const hidden = (id: string) =>
 			m.targets.find((t) => t.kind === 'building' && t.id === id)?.hidden;
 		expect(hidden('sawmill_wood_crafter')).toBe(true);
-		expect(hidden('conveyor_kitchen_millstone')).toBe(true);
+		for (const id of [
+			'conveyor_kitchen_millstone',
+			'conveyor_assemblybench_t1',
+			'conveyor_bioreactor',
+			'conveyor_chest_t1'
+		]) {
+			expect(hidden(id), id).toBe(false);
+		}
 		expect(hidden('millstone')).toBe(false);
 		expect(hidden('furnace_2')).toBe(false);
 	});
 
 	it('pins the counts for this data', () => {
-		expect(m.recipes.size).toBe(356);
-		expect(m.stations.length).toBe(42);
-		expect(m.targets.filter((t) => t.kind === 'item').length).toBe(360);
-		expect(m.targets.filter((t) => t.kind === 'building').length).toBe(173);
+		expect({
+			recipes: m.recipes.size,
+			stations: m.stations.length,
+			items: m.targets.filter((t) => t.kind === 'item').length,
+			buildings: m.targets.filter((t) => t.kind === 'building').length
+		}).toEqual({ recipes: 425, stations: 51, items: 394, buildings: 173 });
 	});
 });

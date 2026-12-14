@@ -103,12 +103,15 @@ export interface Model {
 	iconOf(id: string): string | null;
 }
 
-/** Crafts the calculator follows: not dev, conveyor or zombie, with a guaranteed output. */
+/**
+ * Crafts the calculator follows: not dev, with a guaranteed output. Conveyor crafts are in
+ * (Zombie Power and Zombie Mechanism included); crafts at zombie stations are still out.
+ */
 export function isUsableCraft(craft: Craft): boolean {
+	const conveyor = craft.flags.includes('conveyor');
 	return (
 		!craft.likelyDev &&
-		!craft.flags.includes('conveyor') &&
-		!craft.id.includes('zombie') &&
+		(conveyor || !craft.id.includes('zombie')) &&
 		craft.outputs.some((o) => o.chance === null)
 	);
 }
@@ -140,8 +143,10 @@ export function buildModel(data: Gk2Data): Model {
 	// Recipes and producers.
 	const recipes = new Map<string, Recipe>();
 	const producers = new Map<string, Producer[]>();
+	const conveyorRecipes = new Set<string>();
 	for (const craft of data.crafts) {
 		if (!isUsableCraft(craft)) continue;
+		if (craft.flags.includes('conveyor')) conveyorRecipes.add(craft.id);
 		const fix = STATION_FIXES[craft.id];
 		const knownInputs = KNOWN_RECIPE_INPUTS[craft.id];
 		const outputs = craft.outputs
@@ -165,6 +170,10 @@ export function buildModel(data: Gk2Data): Model {
 			producers.set(o.id, list);
 		}
 	}
+	// Conveyor recipes go after the normal ones (game order kept within each), so the normal
+	// recipe is first in the dropdown and is the default when no station decides.
+	const isConveyor = (p: Producer) => (conveyorRecipes.has(p.recipeId) ? 1 : 0);
+	for (const list of producers.values()) list.sort((a, b) => isConveyor(a) - isConveyor(b));
 
 	// Buildings: X and X_place merged. X's name and icon win. The Place cost is X_place's when it
 	// has one (that's the action techs unlock where the two differ), else X's.
@@ -182,22 +191,23 @@ export function buildModel(data: Gk2Data): Model {
 			.find((a) => a.mode === 'Place');
 		if (!place && !known) continue;
 		const name = pair.find((x) => x.name)?.name ?? null;
-		const zombieOrConveyor =
-			id.startsWith('conveyor_') ||
-			id.includes('zombie') ||
-			pair
-				.flatMap((x) => x.actions)
-				.some((a) =>
-					a.unlock.sources.some(
-						(s) => s.via === 'tech' && /zombie/i.test(techNames.get(s.techId) ?? '')
-					)
-				);
+		// Conveyor buildings are shown, even when a "Zombie …" tech unlocks them.
+		const zombie =
+			!id.startsWith('conveyor_') &&
+			(id.includes('zombie') ||
+				pair
+					.flatMap((x) => x.actions)
+					.some((a) =>
+						a.unlock.sources.some(
+							(s) => s.via === 'tech' && /zombie/i.test(techNames.get(s.techId) ?? '')
+						)
+					));
 		buildings.set(id, {
 			id,
 			name: name ?? data.names[id] ?? id,
 			icon: pair.find((x) => x.icon)?.icon ?? null,
 			hidden:
-				zombieOrConveyor ||
+				zombie ||
 				isHidden(
 					name,
 					pair.every((x) => x.likelyDev)

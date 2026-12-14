@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gk2Data, type Quantity } from '#lib/data/gk2';
-import { compileFormula, evaluateQuantity, FormulaError } from './formula';
+import { compileFormula, evaluateQuantity, FormulaError, readsWorkerLevel } from './formula';
 
 const f = (formula: string): Quantity => ({ formula });
 
@@ -10,10 +10,28 @@ describe('evaluateQuantity', () => {
 		expect(evaluateQuantity(0, {})).toBe(0);
 	});
 
-	it('reads PPar and WorkerPar from the same level', () => {
+	it('reads PPar and WorkerPar from the same level when no worker levels are given', () => {
 		const levels = { perk_blacksmith: 2 };
 		expect(evaluateQuantity(f('12+4*WorkerPar("perk_blacksmith")'), levels)).toBe(20);
 		expect(evaluateQuantity(f('12+4*PPar("perk_blacksmith")'), levels)).toBe(20);
+	});
+
+	it("reads WorkerPar from the worker's levels and PPar from the character's", () => {
+		const you = { perk_blacksmith: 2 };
+		const zombie = { perk_blacksmith: 1 };
+		expect(evaluateQuantity(f('12+4*WorkerPar("perk_blacksmith")'), you, zombie)).toBe(16);
+		expect(evaluateQuantity(f('12+4*PPar("perk_blacksmith")'), you, zombie)).toBe(20);
+		expect(
+			evaluateQuantity(f('PPar("perk_blacksmith")*10+WorkerPar("perk_blacksmith")'), you, zombie)
+		).toBe(21);
+		expect(evaluateQuantity(f('4+2*WorkerPar("perk_blacksmith")'), you, {})).toBe(4);
+	});
+
+	it('tells whether a quantity reads a worker level', () => {
+		expect(readsWorkerLevel(f('2+WorkerPar("zperk_tailor")'))).toBe(true);
+		expect(readsWorkerLevel(f('2+PPar("perk_fireman")'))).toBe(false);
+		expect(readsWorkerLevel(4)).toBe(false);
+		expect(readsWorkerLevel(null)).toBe(false);
 	});
 
 	it('reads a perk with no level as 0', () => {

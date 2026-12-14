@@ -280,6 +280,10 @@ describe('buildModel (game data)', () => {
 				'sand_zombie_craft'
 			].sort()
 		);
+		const run = [...m.recipes.values()].filter((r) => r.zombieRun);
+		expect(run.length).toBe(69 + 6);
+		expect(m.recipes.get('ingot_iron')?.zombieRun).toBe(false);
+		expect(m.recipes.get('conv_ingot_iron')?.zombieRun).toBe(true);
 		expect(m.recipes.get('mine_zombie_craft')).toMatchObject({
 			inputs: [],
 			outputs: [
@@ -355,7 +359,8 @@ describe('buildModel (game data)', () => {
 			inputs: [{ id: 'water', refKind: 'item', count: 2 }],
 			outputs: [{ id: 'quest_paint', count: 1 }],
 			stations: ['alchemy_mix'],
-			zombie: false
+			zombie: false,
+			zombieRun: false
 		});
 		expect(m.recipes.get('lacquer')).toEqual({
 			id: 'lacquer',
@@ -363,7 +368,8 @@ describe('buildModel (game data)', () => {
 			inputs: [{ id: 'flower_night', refKind: 'item', count: 1 }],
 			outputs: [{ id: 'lacquer', count: 1 }],
 			stations: ['alchemy_mix'],
-			zombie: false
+			zombie: false,
+			zombieRun: false
 		});
 		for (const [craftId, inputs] of Object.entries(KNOWN_RECIPE_INPUTS)) {
 			for (const [itemId] of inputs) {

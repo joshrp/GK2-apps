@@ -1,5 +1,5 @@
 import type { PerkLevels } from '#lib/perks/levels';
-import { evaluateQuantity } from './formula';
+import { evaluateQuantity, readsWorkerLevel } from './formula';
 import type { Line, Model, Need } from './model';
 
 /** Fuel lines are counted as furnace fuel units, not as an item. */
@@ -22,6 +22,10 @@ export interface PlanInput {
 	build?: Iterable<string>;
 	/** Count the player has, by item key. Missing = 0. Used up once across the plan. */
 	inventory?: Record<string, number>;
+	/** Zombie name → its perk levels. */
+	zombies?: Record<string, PerkLevels>;
+	/** Station id → name of the zombie working it. */
+	stationWorkers?: Record<string, string>;
 }
 
 export type StationStatus = 'owned' | 'toBuild' | 'missing';
@@ -48,6 +52,10 @@ export interface CraftStep {
 	notBuilt: boolean;
 	/** A specific tier made by a ★ craft, whose tier is rolled. */
 	tierNotGuaranteed: boolean;
+	/** Name of the zombie doing a zombie-run craft; null when you do it or none is assigned. */
+	worker: string | null;
+	/** Zombie-run, no zombie assigned, and its amounts read a worker level (taken as 0). */
+	noZombie: boolean;
 }
 
 export type LeafReason = 'noRecipe' | 'anyOf' | 'cycle' | 'noYield';
@@ -196,8 +204,31 @@ export function plan(model: Model, input: PlanInput): Plan {
 
 		const producer = chooseProducer(key, producers);
 		const recipe = model.recipes.get(producer.recipeId);
-		const perCraft = amount(producer.yield);
-		if (!recipe || perCraft <= 0) return leaf('noYield');
+		if (!recipe) return leaf('noYield');
+
+		// A zombie-run craft reads WorkerPar from the zombie at the first of its stations you
+		// have; with none assigned, worker levels are 0.
+		let worker: string | null = null;
+		let workerLevels: PerkLevels | undefined;
+		if (recipe.zombieRun) {
+			const station = recipe.stations.find((s) => owned.has(s));
+			const name = station === undefined ? undefined : input.stationWorkers?.[station];
+			const levels = name === undefined ? undefined : input.zombies?.[name];
+			if (name !== undefined && levels) {
+				worker = name;
+				workerLevels = levels;
+			} else {
+				workerLevels = {};
+			}
+		}
+		const noZombie =
+			recipe.zombieRun &&
+			worker === null &&
+			[producer.yield, ...recipe.inputs.map((i) => i.count)].some(readsWorkerLevel);
+		const at = (q: Line['count']) => evaluateQuantity(q, input.levels, workerLevels);
+
+		const perCraft = at(producer.yield);
+		if (perCraft <= 0) return leaf('noYield');
 
 		const crafts = Math.ceil(shortfall / perCraft);
 		const extra = crafts * perCraft - shortfall;
@@ -224,11 +255,13 @@ export function plan(model: Model, input: PlanInput): Plan {
 			spare: extra,
 			stations,
 			notBuilt: stations.length > 0 && stations.every((s) => s.status === 'missing'),
-			tierNotGuaranteed: resolved.tierNotGuaranteed
+			tierNotGuaranteed: resolved.tierNotGuaranteed,
+			worker,
+			noZombie
 		};
 		if (crafts > 0) {
 			const inner = new Set(ancestors).add(key);
-			node.children = recipe.inputs.map((i) => expandLine(i, amount(i.count) * crafts, inner));
+			node.children = recipe.inputs.map((i) => expandLine(i, at(i.count) * crafts, inner));
 		}
 		return node;
 	}

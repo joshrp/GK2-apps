@@ -26,6 +26,8 @@ export interface Recipe {
 	stations: string[];
 	/** Done at a zombie station: the planner uses it only when one of its stations is owned. */
 	zombie: boolean;
+	/** Done by a zombie (conveyor or zombie station): WorkerPar reads that zombie's levels. */
+	zombieRun: boolean;
 }
 
 /** A recipe that makes an item, and how many one craft gives. */
@@ -165,7 +167,8 @@ export function buildModel(data: Gk2Data): Model {
 				: craft.inputs.map(toLine),
 			outputs,
 			stations: craft.stations.length > 0 ? craft.stations : fix ? [fix] : [],
-			zombie: isZombieCraft(craft)
+			zombie: isZombieCraft(craft),
+			zombieRun: isZombieCraft(craft) || craft.flags.includes('conveyor')
 		});
 		for (const o of outputs) {
 			const list = producers.get(o.id) ?? [];

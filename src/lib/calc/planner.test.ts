@@ -63,6 +63,103 @@ const model = buildModel(
 const items = (nodes: PlanNode[]) => nodes.filter((n): n is ItemNode => n.kind === 'item');
 const root = (p: ReturnType<typeof plan>, i = 0) => p.roots[i] as ItemNode;
 
+describe('plan (zombie levels)', () => {
+	/**
+	 * Nails at a conveyor smithy (I or II) or at your anvil, both 2 + Blacksmith per craft; the
+	 * smithy's ore input also reads the worker's Heat Saver. Stone at a zombie quarry reads no perk.
+	 */
+	const smith = 'WorkerPar("perk_blacksmith")';
+	const zModel = buildModel(
+		data({
+			items: [item('nails', 'Nails'), item('ore', 'Ore'), item('stone', 'Stone')],
+			crafts: [
+				craft('nails', {
+					stations: ['anvil'],
+					inputs: [line('ore', 1)],
+					outputs: [output('nails', { count: { formula: `2+${smith}` } })]
+				}),
+				craft('conv_nails', {
+					flags: ['conveyor'],
+					stations: ['smithy_1', 'smithy_2'],
+					inputs: [line('ore', { formula: '3-WorkerPar("perk_heat_saver")' })],
+					outputs: [output('nails', { count: { formula: `2+${smith}` } })]
+				}),
+				craft('stone_zombie_craft', {
+					stations: ['quarry'],
+					inputs: [],
+					outputs: [output('stone')]
+				})
+			]
+		})
+	);
+	const you = { perk_blacksmith: 5, perk_heat_saver: 0 };
+	const zombies = { Grumbles: { perk_blacksmith: 2, perk_heat_saver: 1 }, Bones: {} };
+	const step = (
+		id: string,
+		input: { owned?: string[]; stationWorkers?: Record<string, string>; recipe?: string }
+	) =>
+		root(
+			plan(zModel, {
+				targets: [{ kind: 'item', id, quantity: 8 }],
+				levels: you,
+				zombies,
+				owned: input.owned,
+				stationWorkers: input.stationWorkers,
+				recipeChoices: input.recipe ? { [id]: input.recipe } : undefined
+			})
+		);
+
+	it('uses your levels for a craft you do, even with zombies about', () => {
+		const s = step('nails', {
+			owned: ['anvil', 'smithy_1'],
+			stationWorkers: { smithy_1: 'Grumbles' }
+		});
+		expect(s.craft).toMatchObject({ recipeId: 'nails', yield: 7, worker: null, noZombie: false });
+	});
+
+	it("uses the assigned zombie's levels on a conveyor step, for yield and inputs", () => {
+		const s = step('nails', { owned: ['smithy_1'], stationWorkers: { smithy_1: 'Grumbles' } });
+		expect(s.craft).toMatchObject({
+			recipeId: 'conv_nails',
+			yield: 4,
+			crafts: 2,
+			worker: 'Grumbles',
+			noZombie: false
+		});
+		// 3 - Heat Saver 1 = 2 ore per craft, × 2 crafts.
+		expect(items(s.children)[0]).toMatchObject({ key: 'ore', need: 4 });
+	});
+
+	it('uses the zombie at the first of its stations you have', () => {
+		const workers = { smithy_1: 'Bones', smithy_2: 'Grumbles' };
+		expect(step('nails', { owned: ['smithy_2'], stationWorkers: workers }).craft?.worker).toBe(
+			'Grumbles'
+		);
+		expect(
+			step('nails', { owned: ['smithy_1', 'smithy_2'], stationWorkers: workers }).craft?.worker
+		).toBe('Bones');
+	});
+
+	it('uses level 0 and flags "No zombie" when none is assigned, or the name is unknown', () => {
+		const cases: Record<string, string>[] = [{}, { smithy_1: 'Gone' }];
+		for (const stationWorkers of cases) {
+			const s = step('nails', { owned: ['smithy_1'], stationWorkers });
+			expect(s.craft).toMatchObject({ yield: 2, worker: null, noZombie: true });
+			expect(items(s.children)[0]).toMatchObject({ need: 12 });
+		}
+	});
+
+	it('flags "No zombie" on a conveyor step whose station you have not ticked', () => {
+		const s = step('nails', { recipe: 'conv_nails' });
+		expect(s.craft).toMatchObject({ recipeId: 'conv_nails', yield: 2, noZombie: true });
+	});
+
+	it('does not flag a zombie-run step whose amounts read no worker level', () => {
+		const s = step('stone', { owned: ['quarry'] });
+		expect(s.craft).toMatchObject({ recipeId: 'stone_zombie_craft', noZombie: false });
+	});
+});
+
 describe('plan (zombie stations)', () => {
 	/** Stone from a zombie quarry (no inputs), or by hand at a pick; a wall needs stone. */
 	const zModel = buildModel(

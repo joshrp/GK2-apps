@@ -12,16 +12,20 @@ export class FormulaError extends Error {
 	}
 }
 
-type Evaluator = (levels: PerkLevels) => number;
+/**
+ * PPar reads `levels` (the character); WorkerPar reads `worker`, the levels of whoever does
+ * the craft, which is the character too when not given.
+ */
+type Evaluator = (levels: PerkLevels, worker?: PerkLevels) => number;
 
 type Op = '+' | '-' | '*' | '/' | '(' | ')';
 
 type Token =
 	| { kind: 'number'; value: number }
 	| { kind: 'op'; value: Op }
-	| { kind: 'param'; id: string };
+	| { kind: 'param'; id: string; worker: boolean };
 
-const TOKEN = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|(?:PPar|WorkerPar)\(\s*"([^"]*)"\s*\)|([-+*/()]))\s*/y;
+const TOKEN = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|(PPar|WorkerPar)\(\s*"([^"]*)"\s*\)|([-+*/()]))\s*/y;
 
 function tokenize(formula: string): Token[] {
 	const tokens: Token[] = [];
@@ -31,8 +35,9 @@ function tokenize(formula: string): Token[] {
 		const m = TOKEN.exec(formula);
 		if (!m) throw new FormulaError(`Unexpected text at position ${at}`, formula);
 		if (m[1] !== undefined) tokens.push({ kind: 'number', value: Number(m[1]) });
-		else if (m[2] !== undefined) tokens.push({ kind: 'param', id: m[2] });
-		else if (m[3] !== undefined) tokens.push({ kind: 'op', value: m[3] as Op });
+		else if (m[3] !== undefined)
+			tokens.push({ kind: 'param', id: m[3], worker: m[2] === 'WorkerPar' });
+		else if (m[4] !== undefined) tokens.push({ kind: 'op', value: m[4] as Op });
 	}
 	return tokens;
 }
@@ -57,7 +62,7 @@ function parse(formula: string): Evaluator {
 			pos++;
 			const a = left;
 			const b = term();
-			left = minus ? (l) => a(l) - b(l) : (l) => a(l) + b(l);
+			left = minus ? (l, w) => a(l, w) - b(l, w) : (l, w) => a(l, w) + b(l, w);
 		}
 		return left;
 	}
@@ -69,7 +74,7 @@ function parse(formula: string): Evaluator {
 			pos++;
 			const a = left;
 			const b = unary();
-			left = divide ? (l) => a(l) / b(l) : (l) => a(l) * b(l);
+			left = divide ? (l, w) => a(l, w) / b(l, w) : (l, w) => a(l, w) * b(l, w);
 		}
 		return left;
 	}
@@ -78,7 +83,7 @@ function parse(formula: string): Evaluator {
 		if (isOp('-')) {
 			pos++;
 			const a = unary();
-			return (l) => -a(l);
+			return (l, w) => -a(l, w);
 		}
 		return primary();
 	}
@@ -88,7 +93,10 @@ function parse(formula: string): Evaluator {
 		if (!t) throw new FormulaError('Unexpected end', formula);
 		pos++;
 		if (t.kind === 'number') return () => t.value;
-		if (t.kind === 'param') return (l) => l[t.id] ?? 0;
+		if (t.kind === 'param') {
+			if (!t.worker) return (l) => l[t.id] ?? 0;
+			return (l, w) => (w ?? l)[t.id] ?? 0;
+		}
 		if (t.value === '(') {
 			const inner = expression();
 			if (!isOp(')')) throw new FormulaError('Missing )', formula);
@@ -101,6 +109,11 @@ function parse(formula: string): Evaluator {
 	const result = expression();
 	if (pos < tokens.length) throw new FormulaError('Unexpected text after the end', formula);
 	return result;
+}
+
+/** Whether a quantity reads a WorkerPar level (so it depends on who does the craft). */
+export function readsWorkerLevel(quantity: Quantity | null): boolean {
+	return quantity !== null && typeof quantity !== 'number' && /WorkerPar\(/.test(quantity.formula);
 }
 
 const cache = new Map<string, Evaluator>();
@@ -116,13 +129,18 @@ export function compileFormula(formula: string): Evaluator {
 }
 
 /**
- * The value of a quantity at the given perk levels. Both PPar and WorkerPar read the
- * character's level; a perk with no level reads as 0. Never below 0 (Heat Saver's fuel stops
- * at 0). Throws FormulaError for a bad formula or a result that isn't a finite number.
+ * The value of a quantity at the given perk levels. PPar reads `levels` (the character's);
+ * WorkerPar reads `worker` (a zombie's) when given, else `levels`. A perk with no level reads as
+ * 0. Never below 0 (Heat Saver's fuel stops at 0). Throws FormulaError for a bad formula or a
+ * result that isn't a finite number.
  */
-export function evaluateQuantity(quantity: Quantity, levels: PerkLevels): number {
+export function evaluateQuantity(
+	quantity: Quantity,
+	levels: PerkLevels,
+	worker?: PerkLevels
+): number {
 	if (typeof quantity === 'number') return Math.max(0, quantity);
-	const value = compileFormula(quantity.formula)(levels);
+	const value = compileFormula(quantity.formula)(levels, worker);
 	if (!Number.isFinite(value))
 		throw new FormulaError('Result is not a finite number', quantity.formula);
 	return Math.max(0, value);

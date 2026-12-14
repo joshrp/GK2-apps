@@ -6,6 +6,9 @@ Where they differ, this file wins.
 
 ## Scope
 
+- **Being replaced (2026-12-14):** conveyors and zombies are being added on the `conveyors`
+  branch; see [conveyor_zombie_notes.md](conveyor_zombie_notes.md), which wins over the two
+  points below.
 - **Conveyors and zombies are left out.** Conveyor crafts are never offered, so there's no "Use
   conveyor recipes" setting. Crafts at zombie stations are excluded too: stone, marble, wood +
   stick, iron ore + coal, clay and sand then show as Required items. A footer on every tab says

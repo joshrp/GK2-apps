@@ -68,8 +68,9 @@ Decisions for the Settings panel "perk levels" slice, agreed 2026-11-05. Read al
 
 ## Review when zombies, workers or conveyors are added
 
-Not usable at the current point in the game. Revisit all of these before adding anything to do
-with zombies, workers or conveyors:
+Reviewed 2026-12-14: conveyors and zombies are being added, and the decisions are in
+[conveyor_zombie_notes.md](conveyor_zombie_notes.md). Worker (zombie) levels will be added after
+their own UX plan. The original items:
 
 - **Worker levels.** `WorkerPar` is the level of whoever does the craft, which can be a zombie or
   worker. It currently reads the character's level. A separate worker level per perk may be

@@ -155,7 +155,8 @@ const iconFor = (node: PlanNode) =>
 					{#if node.kind === 'item'}
 						<!-- Phones: the row's status at a glance, as Have and Station sit in the details. -->
 						{@const notBuilt = node.craft?.notBuilt && row.state !== 'covered'}
-						{#if row.state === 'covered' || row.state === 'short' || notBuilt}
+						{@const noZombie = !notBuilt && node.craft?.noZombie && row.state !== 'covered'}
+						{#if row.state === 'covered' || row.state === 'short' || notBuilt || noZombie}
 							<span class="glance" aria-hidden="true">
 								{#if row.state === 'covered'}
 									<span class="ok">Covered</span>
@@ -164,6 +165,8 @@ const iconFor = (node: PlanNode) =>
 								{/if}
 								{#if notBuilt}
 									<span class="flag">Not built</span>
+								{:else if noZombie}
+									<span class="flag">No zombie</span>
 								{/if}
 							</span>
 						{/if}
@@ -185,7 +188,9 @@ const iconFor = (node: PlanNode) =>
 								onchange={(e) => recipeChoices.choose(key, e.currentTarget.value)}
 							>
 								{#each node.craft.options as option (option.id)}
-									<option value={option.id}>{recipeLabel(gameModel, option.id, key, levels)}</option>
+									<option value={option.id}
+										>{recipeLabel(gameModel, option.id, key, levels, option.workerLevels)}</option
+									>
 								{/each}
 							</select>
 						{/if}
@@ -237,13 +242,15 @@ const iconFor = (node: PlanNode) =>
 							<ul class="station-list">
 								{#each node.craft.stations as station (station.id)}
 									<li>
-										{station.name}{#if station.status === 'toBuild'}
+										{station.name}{#if station.id === node.craft.workerStation}{` · ${node.craft.worker}`}{/if}{#if station.status === 'toBuild'}
 											<span class="tag">To build</span>{/if}
 									</li>
 								{/each}
 							</ul>
 							{#if node.craft.notBuilt && row.state !== 'covered'}
 								<span class="flag">Not built</span>
+							{:else if node.craft.noZombie && row.state !== 'covered'}
+								<span class="flag">No zombie</span>
 							{/if}
 						{/if}
 					{/if}

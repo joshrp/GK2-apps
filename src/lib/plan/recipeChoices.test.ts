@@ -93,4 +93,13 @@ describe('recipeLabel (game data)', () => {
 			recipeLabel(gameModel, 'detail_1_iron', 'detail_1_iron', { perk_engineer: level });
 		expect(at(0)).not.toBe(at(2));
 	});
+
+	it("uses a zombie's levels for WorkerPar when given, and yours for PPar", () => {
+		const label = (worker?: Record<string, number>) =>
+			recipeLabel(gameModel, 'conv_box_fabric', 'box_fabric', { zperk_tailor: 5 }, worker);
+		expect(label({ zperk_tailor: 2 })).toBe(
+			'16 Flax → 3 · Assembly bench I or Assembly bench II or Assembly bench III'
+		);
+		expect(label({})).toMatch(/→ 1 ·/);
+	});
 });

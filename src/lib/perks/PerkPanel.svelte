@@ -177,8 +177,8 @@ const focusIfReturning = (el: HTMLElement) => {
 {/if}
 
 <p class="footnote">
-	Only your character's perk levels are used. Update the app when zombie or worker levels need to
-	be included.
+	Your levels apply to crafts you do. Crafts at conveyor and zombie stations use the levels of the
+	zombie working there (Zombies tab).
 </p>
 
 <style>

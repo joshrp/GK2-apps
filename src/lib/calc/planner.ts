@@ -1,6 +1,6 @@
 import type { PerkLevels } from '#lib/perks/levels';
 import { evaluateQuantity, readsWorkerLevel } from './formula';
-import type { Line, Model, Need } from './model';
+import type { Line, Model, Need, Recipe } from './model';
 
 /** Fuel lines are counted as furnace fuel units, not as an item. */
 export const FUEL_ID = 'fire';
@@ -39,8 +39,11 @@ export interface StationOption {
 export interface CraftStep {
 	recipeId: string;
 	recipeName: string;
-	/** Every recipe that makes this item, for the dropdown. */
-	options: { id: string; name: string }[];
+	/**
+	 * Every recipe that makes this item, for the dropdown. `workerLevels`: the levels its
+	 * `WorkerPar` would read (a zombie-run recipe's zombie, or none = 0); absent when you'd do it.
+	 */
+	options: { id: string; name: string; workerLevels?: PerkLevels }[];
 	crafts: number;
 	/** Guaranteed amount per craft at the current perk levels. */
 	yield: number;
@@ -54,6 +57,8 @@ export interface CraftStep {
 	tierNotGuaranteed: boolean;
 	/** Name of the zombie doing a zombie-run craft; null when you do it or none is assigned. */
 	worker: string | null;
+	/** The station `worker` works (the first of the recipe's stations you have), else null. */
+	workerStation: string | null;
 	/** Zombie-run, no zombie assigned, and its amounts read a worker level (taken as 0). */
 	noZombie: boolean;
 }
@@ -169,6 +174,26 @@ export function plan(model: Model, input: PlanInput): Plan {
 		return expandNeed(model.resolve(line), need, ancestors);
 	}
 
+	/**
+	 * Who does a recipe. A zombie-run craft reads `WorkerPar` from the zombie at the first of its
+	 * stations you have; with none assigned, worker levels are 0. Your crafts have no worker levels
+	 * (`WorkerPar` reads yours).
+	 */
+	function workerOf(recipe: Recipe): {
+		worker: string | null;
+		workerStation: string | null;
+		workerLevels: PerkLevels | undefined;
+	} {
+		if (!recipe.zombieRun) return { worker: null, workerStation: null, workerLevels: undefined };
+		const station = recipe.stations.find((s) => owned.has(s));
+		const name = station === undefined ? undefined : input.stationWorkers?.[station];
+		const levels = name === undefined ? undefined : input.zombies?.[name];
+		if (station !== undefined && name !== undefined && levels) {
+			return { worker: name, workerStation: station, workerLevels: levels };
+		}
+		return { worker: null, workerStation: null, workerLevels: {} };
+	}
+
 	function expandNeed(resolved: Need, need: number, ancestors: Set<string>): ItemNode {
 		const key = resolved.id;
 		const usedEarlier = (input.inventory?.[key] ?? 0) - (inventory.get(key) ?? 0);
@@ -206,21 +231,7 @@ export function plan(model: Model, input: PlanInput): Plan {
 		const recipe = model.recipes.get(producer.recipeId);
 		if (!recipe) return leaf('noYield');
 
-		// A zombie-run craft reads WorkerPar from the zombie at the first of its stations you
-		// have; with none assigned, worker levels are 0.
-		let worker: string | null = null;
-		let workerLevels: PerkLevels | undefined;
-		if (recipe.zombieRun) {
-			const station = recipe.stations.find((s) => owned.has(s));
-			const name = station === undefined ? undefined : input.stationWorkers?.[station];
-			const levels = name === undefined ? undefined : input.zombies?.[name];
-			if (name !== undefined && levels) {
-				worker = name;
-				workerLevels = levels;
-			} else {
-				workerLevels = {};
-			}
-		}
+		const { worker, workerStation, workerLevels } = workerOf(recipe);
 		const noZombie =
 			recipe.zombieRun &&
 			worker === null &&
@@ -246,10 +257,16 @@ export function plan(model: Model, input: PlanInput): Plan {
 		node.craft = {
 			recipeId: recipe.id,
 			recipeName: recipe.name,
-			options: producers.map((p) => ({
-				id: p.recipeId,
-				name: model.recipes.get(p.recipeId)?.name ?? p.recipeId
-			})),
+			options: producers.map((p) => {
+				const r = model.recipes.get(p.recipeId);
+				const option: CraftStep['options'][number] = {
+					id: p.recipeId,
+					name: r?.name ?? p.recipeId
+				};
+				const levels = r ? workerOf(r).workerLevels : undefined;
+				if (levels) option.workerLevels = levels;
+				return option;
+			}),
 			crafts,
 			yield: perCraft,
 			spare: extra,
@@ -257,6 +274,7 @@ export function plan(model: Model, input: PlanInput): Plan {
 			notBuilt: stations.length > 0 && stations.every((s) => s.status === 'missing'),
 			tierNotGuaranteed: resolved.tierNotGuaranteed,
 			worker,
+			workerStation,
 			noZombie
 		};
 		if (crafts > 0) {

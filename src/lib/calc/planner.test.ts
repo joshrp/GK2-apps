@@ -132,19 +132,38 @@ describe('plan (zombie levels)', () => {
 
 	it('uses the zombie at the first of its stations you have', () => {
 		const workers = { smithy_1: 'Bones', smithy_2: 'Grumbles' };
-		expect(step('nails', { owned: ['smithy_2'], stationWorkers: workers }).craft?.worker).toBe(
-			'Grumbles'
-		);
+		expect(step('nails', { owned: ['smithy_2'], stationWorkers: workers }).craft).toMatchObject({
+			worker: 'Grumbles',
+			workerStation: 'smithy_2'
+		});
 		expect(
-			step('nails', { owned: ['smithy_1', 'smithy_2'], stationWorkers: workers }).craft?.worker
-		).toBe('Bones');
+			step('nails', { owned: ['smithy_1', 'smithy_2'], stationWorkers: workers }).craft
+		).toMatchObject({ worker: 'Bones', workerStation: 'smithy_1' });
+	});
+
+	it("gives each recipe option the levels its WorkerPar reads, for the dropdown's labels", () => {
+		const s = step('nails', {
+			owned: ['anvil', 'smithy_1'],
+			stationWorkers: { smithy_1: 'Grumbles' }
+		});
+		expect(s.craft?.options).toEqual([
+			{ id: 'nails', name: 'nails' },
+			{ id: 'conv_nails', name: 'conv_nails', workerLevels: zombies.Grumbles }
+		]);
+		const none = step('nails', { owned: ['anvil'] });
+		expect(none.craft?.options[1]).toMatchObject({ id: 'conv_nails', workerLevels: {} });
 	});
 
 	it('uses level 0 and flags "No zombie" when none is assigned, or the name is unknown', () => {
 		const cases: Record<string, string>[] = [{}, { smithy_1: 'Gone' }];
 		for (const stationWorkers of cases) {
 			const s = step('nails', { owned: ['smithy_1'], stationWorkers });
-			expect(s.craft).toMatchObject({ yield: 2, worker: null, noZombie: true });
+			expect(s.craft).toMatchObject({
+				yield: 2,
+				worker: null,
+				workerStation: null,
+				noZombie: true
+			});
 			expect(items(s.children)[0]).toMatchObject({ need: 12 });
 		}
 	});

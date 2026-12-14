@@ -139,8 +139,11 @@ Build order for step 7, each with tests, the three checks and a check-in:
   "Add zombies on the Zombies tab". Saved by zombie id; a choice naming a removed zombie counts
   as none. The planner gets the choices by zombie name.
 - 7d. Steps: zombie name by the station and the "No zombie" flag; Perks footnote; recipe
-  dropdown labels use the zombie's levels (they still show your levels after 7c, e.g.
-  Supply: Fabric "16 Flax → 1" with a Tailor 2 zombie).
+  dropdown labels use the zombie's levels. *(done)* The zombie's name follows the station it
+  works ("Assembly bench I · Grumbles"). "No zombie" sits where "Not built" does (under the
+  stations; under the item on phones) and isn't shown alongside "Not built", as a station you
+  don't have can't be given a zombie. Each recipe option carries the levels its `WorkerPar`
+  reads, so Supply: Fabric reads "16 Flax → 3" with a Tailor 2 zombie.
 
 ## Open (to agree before the step that needs it)
 
@@ -151,7 +154,8 @@ Build order for step 7, each with tests, the three checks and a check-in:
 
 Each step ends with tests, all three checks passing, and a stop to check in.
 
-Steps 1–6, 7a–7c are done and merged into `main` (2026-12-14); 7d and 8 are next. The footer
+Steps 1–6, 7a–7c are done and merged into `main` (2026-12-14); 7d is done on `conveyors`;
+step 8 is next. The footer
 "Conveyors and Zombies are not included at this time" stays until step 8.
 
 1. Branch `conveyors` from `main`, and these notes.

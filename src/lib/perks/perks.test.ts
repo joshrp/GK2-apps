@@ -116,12 +116,12 @@ describe('listPerks', () => {
 		expect(ids(d)).toEqual([]);
 	});
 
-	it('ignores likelyDev and conveyor crafts', () => {
+	it('ignores likelyDev crafts, but not conveyor ones', () => {
 		const d = data([
 			craft('a', { likelyDev: true, outputs: [output({ count: perk('p') })] }),
 			craft('b', { flags: ['conveyor'], outputs: [output({ count: perk('q') })] })
 		]);
-		expect(ids(d)).toEqual([]);
+		expect(ids(d)).toEqual(['q']);
 	});
 
 	it('keeps auto crafts', () => {
@@ -129,12 +129,12 @@ describe('listPerks', () => {
 		expect(ids(d)).toEqual(['p']);
 	});
 
-	it('lists only the non-conveyor crafts of a perk', () => {
+	it('lists conveyor crafts after the normal ones', () => {
 		const d = data([
-			craft('a', { name: 'Flour', outputs: [output({ count: perk('p') })] }),
-			craft('b', { name: 'Supply', flags: ['conveyor'], outputs: [output({ count: perk('p') })] })
+			craft('b', { name: 'Supply', flags: ['conveyor'], outputs: [output({ count: perk('p') })] }),
+			craft('a', { name: 'Flour', outputs: [output({ count: perk('p') })] })
 		]);
-		expect(listPerks(d)[0].affects).toEqual(['Flour']);
+		expect(listPerks(d)[0].affects).toEqual(['Flour', 'Supply']);
 	});
 
 	it('de-duplicates recipe names, keeping game order', () => {
@@ -243,11 +243,15 @@ describe('listPerks on the real data', () => {
 		expect(byId('perk_blacksmith').affects).toContain('Iron Nails');
 		expect(byId('perk_fireman').affects).toContain('Iron Ingot');
 		expect(byId('perk_heat_saver').affects).toContain('Bread');
-		expect(byId('zperk_miller').affects).toEqual(['Flour']);
-		// Two crafts are named "Fabric": the conveyor one is hidden, the Weaving Loom one is not.
-		const tailor = byId('zperk_tailor').affects;
-		expect(tailor.filter((n) => n.startsWith('Supply:'))).toEqual([]);
-		expect(tailor).toEqual(['Flax Thread', 'Fabric']);
+		expect(byId('zperk_miller').affects).toEqual(['Flour', 'Supply: Flour Sack']);
+		// Two crafts are named "Fabric" (Weaving Loom and conveyor): listed once.
+		expect(byId('zperk_tailor').affects).toEqual([
+			'Flax Thread',
+			'Fabric',
+			'Supply: Fabric',
+			'Supply: Clothes I',
+			'Supply: Clothes II'
+		]);
 	});
 
 	it('gives every perk a non-empty, duplicate-free affects list', () => {

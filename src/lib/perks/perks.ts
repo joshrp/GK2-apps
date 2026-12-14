@@ -17,10 +17,7 @@ export function formulaParams(q: Quantity | null): string[] {
 	return [...new Set(Array.from(q.formula.matchAll(PARAM_CALL), (m) => m[1]))];
 }
 
-/** Crafts the calculator can use: not dev content, and no conveyors (not in use yet). */
-function isUsable(craft: Craft): boolean {
-	return !craft.likelyDev && !craft.flags.includes('conveyor');
-}
+const isConveyor = (craft: Craft) => craft.flags.includes('conveyor');
 
 /** Quantities the calculator reads: guaranteed output count/min, and input counts. */
 function readQuantities(craft: Craft): (Quantity | null)[] {
@@ -34,11 +31,17 @@ export function previewAffects(affects: string[]): { shown: string[]; hidden: nu
 	return { shown: affects.slice(0, 3), hidden: affects.length - 3 };
 }
 
-/** Perks that change the calculator's results, sorted by name. */
+/**
+ * Perks that change the calculator's results, sorted by name. Dev crafts are left out; conveyor
+ * crafts come after the normal ones in each list, as in the recipe dropdowns.
+ */
 export function listPerks(data: Gk2Data): PerkDef[] {
 	const affects = new Map<string, Set<string>>();
-	for (const craft of data.crafts) {
-		if (!isUsable(craft)) continue;
+	const crafts = data.crafts.filter((c) => !c.likelyDev);
+	for (const craft of [
+		...crafts.filter((c) => !isConveyor(c)),
+		...crafts.filter((c) => isConveyor(c))
+	]) {
 		const recipe = craft.name ?? data.names[craft.id] ?? craft.id;
 		for (const perk of new Set(readQuantities(craft).flatMap(formulaParams))) {
 			let recipes = affects.get(perk);

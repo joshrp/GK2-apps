@@ -61,7 +61,9 @@ Decisions for the Settings panel "perk levels" slice, agreed 2026-11-05. Read al
 - One recipe can appear under two perks (e.g. Bread under Cook and Heat Saver).
 - Recipes flagged `likelyDev` are hidden. If a real recipe is missing, it will be flagged on an
   updated build.
-- Conveyor crafts are left out of the Affects lists, in line with "Use conveyor recipes: off".
+- *(Replaced 2026-12-14: conveyor crafts are now listed, after the normal ones; see
+  [conveyor_zombie_notes.md](conveyor_zombie_notes.md) decision 17.)*
+  Conveyor crafts are left out of the Affects lists, in line with "Use conveyor recipes: off".
   Of the 19 perks, this affects only Miller (Supply: Flour Sack) and Tailor (the conveyor
   Fabric, Supply: Fabric, Supply: Clothes I/II). Tailor keeps the Weaving Loom Fabric, a separate
   craft with the same name. No perk loses all its recipes.

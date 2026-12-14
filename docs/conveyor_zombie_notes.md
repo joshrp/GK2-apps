@@ -83,6 +83,13 @@ they differ, this file wins.
 16. **Add-ons are to be linked to the crafts that need them by hand** (the data has no link),
     from a list supplied from the game. Not built yet; see Open.
 
+### Perks (step 6)
+
+17. **Conveyor crafts are in the Affects lists**, after the normal ones, as in the recipe
+    dropdowns: Miller is "Flour, Supply: Flour Sack"; Tailor is "Flax Thread, Fabric, Supply:
+    Fabric, Supply: Clothes I, Supply: Clothes II" (the two Fabric crafts listed once). Still
+    the same 19 perks. Zombie crafts read no perk.
+
 ## Open (to agree before the step that needs it)
 
 - **Zombie levels UX** (decision 3): where levels are entered (per zombie, per station, or one

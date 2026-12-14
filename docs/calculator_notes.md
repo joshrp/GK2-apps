@@ -159,6 +159,7 @@ Agreed 2026-11-12.
 | `gk2calc.recipeChoices` | recipe chosen per item |
 | `gk2calc.inventory` | Have counts (the old `gk2calc.rememberInventory` key is removed on load) |
 | `gk2calc.blocked` | Blocked note per item |
+| `gk2calc.zombies` | zombies: name and perk levels (Zombies tab; see conveyor_zombie_notes.md) |
 
 Each store drops unusable saved data, says so in a dismissible warning, and warns when the
 browser blocks storage.

@@ -4,12 +4,14 @@ import PerkPanel from '#lib/perks/PerkPanel.svelte';
 import PlanView from '#lib/plan/PlanView.svelte';
 import StationsPanel from '#lib/stations/StationsPanel.svelte';
 import TargetPicker from '#lib/targets/TargetPicker.svelte';
+import ZombiesPanel from '#lib/zombies/ZombiesPanel.svelte';
 
 const tabs = [
 	{ id: 'calculator', label: 'Calculator' },
 	{ id: 'days', label: 'Days' },
 	{ id: 'stations', label: 'Stations' },
-	{ id: 'perks', label: 'Perks' }
+	{ id: 'perks', label: 'Perks' },
+	{ id: 'zombies', label: 'Zombies' }
 ] as const;
 
 type TabId = (typeof tabs)[number]['id'];
@@ -81,6 +83,14 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
 			hidden={current !== 'perks'}
 		>
 			<PerkPanel />
+		</div>
+		<div
+			id="panel-zombies"
+			role="tabpanel"
+			aria-labelledby="tab-zombies"
+			hidden={current !== 'zombies'}
+		>
+			<ZombiesPanel />
 		</div>
 	</main>
 

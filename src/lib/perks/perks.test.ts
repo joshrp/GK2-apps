@@ -95,7 +95,18 @@ describe('listPerks', () => {
 
 	it('lists a perk in a guaranteed output count', () => {
 		const d = data([craft('c', { name: 'Nails', outputs: [output({ count: perk('p') })] })]);
-		expect(listPerks(d)).toEqual([{ id: 'p', name: 'p', affects: ['Nails'] }]);
+		expect(listPerks(d)).toEqual([{ id: 'p', name: 'p', affects: ['Nails'], worker: true }]);
+	});
+
+	it('marks a perk read only by PPar as not a worker perk', () => {
+		const d = data([
+			craft('c', { outputs: [output({ count: { formula: '2+PPar("p")' } })] }),
+			craft('d', { outputs: [output({ count: { formula: '2+PPar("q")+WorkerPar("q")' } })] })
+		]);
+		expect(listPerks(d).map((p) => [p.id, p.worker])).toEqual([
+			['p', false],
+			['q', true]
+		]);
 	});
 
 	it('lists a perk in an output min', () => {
@@ -155,8 +166,8 @@ describe('listPerks', () => {
 			{ p: 'Perk P', named: 'Named recipe' }
 		);
 		expect(listPerks(d)).toEqual([
-			{ id: 'p', name: 'Perk P', affects: ['Named recipe'] },
-			{ id: 'q', name: 'q', affects: ['bare'] }
+			{ id: 'p', name: 'Perk P', affects: ['Named recipe'], worker: true },
+			{ id: 'q', name: 'q', affects: ['bare'], worker: true }
 		]);
 	});
 
@@ -252,6 +263,12 @@ describe('listPerks on the real data', () => {
 			'Supply: Clothes I',
 			'Supply: Clothes II'
 		]);
+	});
+
+	it('marks the 17 perks a worker reads: all but Fireman and Cremator', () => {
+		const notWorker = perks.filter((p) => !p.worker).map((p) => p.id);
+		expect(notWorker.sort()).toEqual(['perk_cremator', 'perk_fireman']);
+		expect(perks.filter((p) => p.worker)).toHaveLength(17);
 	});
 
 	it('gives every perk a non-empty, duplicate-free affects list', () => {

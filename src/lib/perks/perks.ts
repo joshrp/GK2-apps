@@ -7,9 +7,12 @@ export interface PerkDef {
 	name: string;
 	/** Display names of the recipes this perk changes: de-duplicated, in game order. */
 	affects: string[];
+	/** Read by WorkerPar somewhere, so a zombie's level for it can matter (Zombies tab). */
+	worker: boolean;
 }
 
 const PARAM_CALL = /(?:PPar|WorkerPar)\("([^"]+)"\)/g;
+const WORKER_CALL = /WorkerPar\("([^"]+)"\)/g;
 
 /** Perk ids used by PPar/WorkerPar in a quantity; [] for numbers, null and plain formulas. */
 export function formulaParams(q: Quantity | null): string[] {
@@ -37,13 +40,19 @@ export function previewAffects(affects: string[]): { shown: string[]; hidden: nu
  */
 export function listPerks(data: Gk2Data): PerkDef[] {
 	const affects = new Map<string, Set<string>>();
+	const worker = new Set<string>();
 	const crafts = data.crafts.filter((c) => !c.likelyDev);
 	for (const craft of [
 		...crafts.filter((c) => !isConveyor(c)),
 		...crafts.filter((c) => isConveyor(c))
 	]) {
 		const recipe = craft.name ?? data.names[craft.id] ?? craft.id;
-		for (const perk of new Set(readQuantities(craft).flatMap(formulaParams))) {
+		const quantities = readQuantities(craft);
+		for (const q of quantities) {
+			if (q === null || typeof q === 'number') continue;
+			for (const m of q.formula.matchAll(WORKER_CALL)) worker.add(m[1]);
+		}
+		for (const perk of new Set(quantities.flatMap(formulaParams))) {
 			let recipes = affects.get(perk);
 			if (!recipes) {
 				recipes = new Set();
@@ -55,6 +64,7 @@ export function listPerks(data: Gk2Data): PerkDef[] {
 	return Array.from(affects, ([id, recipes]) => ({
 		id,
 		name: data.names[id] ?? id,
-		affects: [...recipes]
+		affects: [...recipes],
+		worker: worker.has(id)
 	})).sort((a, b) => a.name.localeCompare(b.name));
 }

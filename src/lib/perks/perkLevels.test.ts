@@ -4,8 +4,8 @@ import { PerkLevelStore } from './perkLevels.svelte';
 import type { PerkDef } from './perks';
 
 const perks: PerkDef[] = [
-	{ id: 'perk_cook', name: 'Cook', affects: ['Bread'] },
-	{ id: 'perk_blacksmith', name: 'Blacksmith', affects: ['Iron Nails'] }
+	{ id: 'perk_cook', name: 'Cook', affects: ['Bread'], worker: true },
+	{ id: 'perk_blacksmith', name: 'Blacksmith', affects: ['Iron Nails'], worker: true }
 ];
 
 /** In-memory Storage with only the methods the store uses. */

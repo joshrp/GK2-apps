@@ -6,6 +6,7 @@ import { perkLevels } from '#lib/perks/perkLevels.svelte';
 import { buildChoices } from '#lib/stations/buildChoices.svelte';
 import { ownedStations } from '#lib/stations/ownedStations.svelte';
 import { targetQueue } from '#lib/targets/targetQueue.svelte';
+import { zombieStore } from '#lib/zombies/zombies.svelte';
 import { blockedNotes } from './blockedNotes.svelte';
 import { inventory } from './inventory.svelte';
 import PlanSummary from './PlanSummary.svelte';
@@ -28,7 +29,10 @@ const result = $derived(
 		// A station you now have no longer needs building.
 		build: buildChoices.ids.filter((id) => !ownedStations.has(id)),
 		recipeChoices: recipeChoices.choices,
-		inventory: inventory.counts
+		inventory: inventory.counts,
+		zombies: Object.fromEntries(zombieStore.zombies.map((z) => [z.name, z.levels])),
+		// Which zombie works which station comes with "Worked by" on the Stations tab (7c).
+		stationWorkers: {}
 	})
 );
 

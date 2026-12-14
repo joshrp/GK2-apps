@@ -5,9 +5,27 @@ import { gameModel } from '#lib/calc/gameModel';
 import type { Station } from '#lib/calc/model';
 import { iconUrl } from '#lib/data/icons';
 import { perkLevels } from '#lib/perks/perkLevels.svelte';
+import { zombieStore } from '#lib/zombies/zombies.svelte';
 import { ownedStations } from './ownedStations.svelte';
+import { stationWorkers } from './stationWorkers.svelte';
 
-onMount(() => ownedStations.load());
+onMount(() => {
+	ownedStations.load();
+	stationWorkers.load();
+});
+
+const warnings = $derived([...ownedStations.warnings, ...stationWorkers.warnings]);
+
+function dismissWarnings() {
+	ownedStations.dismissWarnings();
+	stationWorkers.dismissWarnings();
+}
+
+/** The chosen zombie, if it still exists; else '' (No zombie). */
+const workerOf = (station: string) => {
+	const id = stationWorkers.get(station);
+	return id !== null && zombieStore.get(id) ? id : '';
+};
 
 /** Build cost lines ("2 Board"), or null when there's no build cost. */
 function costLines(station: Station): string[] | null {
@@ -43,22 +61,19 @@ const focusIfReturning = (el: HTMLElement) => {
 
 <h2>Stations</h2>
 
-{#if ownedStations.warnings.length > 0}
+{#if warnings.length > 0}
 	<div class="warning" role="status">
 		<svg class="warning-icon" viewBox="0 0 24 24" aria-hidden="true">
 			<path d="M12 3 2 21h20L12 3Z" />
 			<path d="M12 10v5M12 18v.01" />
 		</svg>
 		<div class="warning-text">
-			{#each ownedStations.warnings as message}
+			{#each warnings as message}
 				<p>{message}</p>
 			{/each}
 		</div>
-		<button
-			class="dismiss"
-			type="button"
-			aria-label="Dismiss"
-			onclick={() => ownedStations.dismissWarnings()}>×</button
+		<button class="dismiss" type="button" aria-label="Dismiss" onclick={dismissWarnings}
+			>×</button
 		>
 	</div>
 {/if}
@@ -70,6 +85,7 @@ const focusIfReturning = (el: HTMLElement) => {
 			<th scope="col">Station</th>
 			<th scope="col">Location</th>
 			<th scope="col">I have this</th>
+			<th scope="col" class="worker-cell">Worked by</th>
 			<th scope="col" class="cost-cell">Build cost</th>
 		</tr>
 	</thead>
@@ -109,6 +125,20 @@ const focusIfReturning = (el: HTMLElement) => {
 						onchange={(e) => ownedStations.setOwned(station.id, e.currentTarget.checked)}
 					/>
 				</td>
+				<td class="worker-cell">{#if station.zombieRun && ownedStations.has(station.id)}{#if zombieStore.zombies.length === 0}<span
+								class="note">Add zombies on the Zombies tab</span
+							>{:else}<select
+								class="worker"
+								aria-label="{station.name} worked by"
+								value={workerOf(station.id)}
+								onchange={(e) => stationWorkers.set(station.id, e.currentTarget.value || null)}
+							>
+								<option value="">No zombie</option>
+								{#each zombieStore.zombies as zombie (zombie.id)}
+									<option value={zombie.id}>{zombie.name}</option>
+								{/each}
+							</select>{/if}{/if}</td
+				>
 				<td class="cost-cell">
 					{#if station.cost.kind === 'comesWithGame'}
 						Comes with the game
@@ -292,6 +322,21 @@ const focusIfReturning = (el: HTMLElement) => {
 		border-color: var(--color-focus);
 	}
 
+	.worker {
+		height: 28px;
+		padding: 0 var(--space-1);
+		background: var(--color-field);
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius);
+		color: var(--color-text);
+		font: inherit;
+	}
+
+	.worker:focus {
+		outline: none;
+		border-color: var(--color-focus);
+	}
+
 	.have input:focus-visible {
 		outline: 2px solid var(--color-focus);
 		outline-offset: 2px;
@@ -323,8 +368,15 @@ const focusIfReturning = (el: HTMLElement) => {
 			border-bottom: none;
 		}
 
-		.stations th.cost-cell {
+		.stations th.cost-cell,
+		.stations th.worker-cell,
+		.stations td.worker-cell:empty {
 			display: none;
+		}
+
+		.stations td.worker-cell {
+			grid-column: 2 / -1;
+			padding-top: var(--space-1);
 		}
 
 		.stations td.cost-cell {

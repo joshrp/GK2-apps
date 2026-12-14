@@ -444,6 +444,31 @@ describe('buildModel (game data)', () => {
 		expect(stations.conveyor_woodworkbench?.cost.kind).toBe('unknown');
 	});
 
+	it('marks the 9 conveyor and 8 zombie stations as zombie-run, and no others', () => {
+		const run = m.stations.filter((s) => s.zombieRun).map((s) => s.id);
+		expect(run.sort()).toEqual(
+			[
+				'conveyor_assemblybench_t1',
+				'conveyor_assemblybench_t2',
+				'conveyor_assemblybench_t3',
+				'conveyor_furnace_t1',
+				'conveyor_furnace_t2',
+				'conveyor_kitchen_t1',
+				'conveyor_kitchen_t2',
+				'conveyor_bioreactor',
+				'conveyor_woodworkbench',
+				'stone_zombie_source_1',
+				'stone_zombie_source_2',
+				'marble_zombie_source_1',
+				'marble_zombie_source_2',
+				'sawmill_wood_crafter',
+				'mine_ore_coal_crafter',
+				'clay_zombie_crafter',
+				'sand_zombie_crafter'
+			].sort()
+		);
+	});
+
 	it('gives every station a name', () => {
 		for (const s of m.stations) expect(s.name).not.toBe(s.id);
 	});

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount, tick } from 'svelte';
 import { parseLevelInput } from '#lib/perks/levels';
+import { stationWorkers } from '#lib/stations/stationWorkers.svelte';
 import { type NameProblem, workerPerks, zombieStore } from './zombies.svelte';
 
 onMount(() => zombieStore.load());
@@ -66,6 +67,7 @@ async function closeRemoveConfirm(id: string, doRemove: boolean) {
 	confirmingRemove = null;
 	if (doRemove) {
 		zombieStore.remove(id);
+		stationWorkers.clearZombie(id);
 		delete nameErrors[id];
 		for (const p of workerPerks) delete invalid[`${id}:${p.id}`];
 	}

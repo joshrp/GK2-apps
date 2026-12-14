@@ -60,6 +60,8 @@ export interface Station {
 	cost: StationCost;
 	/** Listed for completeness only; no recipe runs there (firewood sheds). */
 	storageOnly: boolean;
+	/** A conveyor or zombie station: a zombie works it ("Worked by" on the Stations tab). */
+	zombieRun: boolean;
 }
 
 /** Something the picker offers. */
@@ -254,7 +256,13 @@ export function buildModel(data: Gk2Data): Model {
 
 	// Stations used by the recipes, plus the storage-only ones.
 	const stationIds = new Set<string>();
-	for (const r of recipes.values()) for (const s of r.stations) stationIds.add(baseBuildingId(s));
+	const zombieRunStations = new Set<string>();
+	for (const r of recipes.values()) {
+		for (const s of r.stations) {
+			stationIds.add(baseBuildingId(s));
+			if (r.zombieRun) zombieRunStations.add(baseBuildingId(s));
+		}
+	}
 	for (const s of STORAGE_ONLY) stationIds.add(s);
 	const zones = new Map(data.zones.map((z) => [z.id, z]));
 	/** Names of the (non-dev, named) zones whose build menu offers it, A–Z; else a known one. */
@@ -281,7 +289,8 @@ export function buildModel(data: Gk2Data): Model {
 				: COMES_WITH_GAME.has(id)
 					? { kind: 'comesWithGame' as const }
 					: { kind: 'unknown' as const },
-			storageOnly: STORAGE_ONLY.has(id)
+			storageOnly: STORAGE_ONLY.has(id),
+			zombieRun: zombieRunStations.has(id)
 		}))
 		.sort((a, b) => a.name.localeCompare(b.name));
 

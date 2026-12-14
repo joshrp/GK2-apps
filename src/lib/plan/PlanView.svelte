@@ -5,6 +5,7 @@ import { plan } from '#lib/calc/planner';
 import { perkLevels } from '#lib/perks/perkLevels.svelte';
 import { buildChoices } from '#lib/stations/buildChoices.svelte';
 import { ownedStations } from '#lib/stations/ownedStations.svelte';
+import { stationWorkers } from '#lib/stations/stationWorkers.svelte';
 import { targetQueue } from '#lib/targets/targetQueue.svelte';
 import { zombieStore } from '#lib/zombies/zombies.svelte';
 import { blockedNotes } from './blockedNotes.svelte';
@@ -31,8 +32,13 @@ const result = $derived(
 		recipeChoices: recipeChoices.choices,
 		inventory: inventory.counts,
 		zombies: Object.fromEntries(zombieStore.zombies.map((z) => [z.name, z.levels])),
-		// Which zombie works which station comes with "Worked by" on the Stations tab (7c).
-		stationWorkers: {}
+		// "Worked by" choices, by zombie name; a zombie that's gone counts as none.
+		stationWorkers: Object.fromEntries(
+			Object.entries(stationWorkers.workers).flatMap(([station, id]) => {
+				const zombie = zombieStore.get(id);
+				return zombie ? [[station, zombie.name]] : [];
+			})
+		)
 	})
 );
 

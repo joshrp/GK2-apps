@@ -90,10 +90,52 @@ they differ, this file wins.
     Fabric, Supply: Clothes I, Supply: Clothes II" (the two Fabric crafts listed once). Still
     the same 19 perks. Zombie crafts read no perk.
 
+### Zombie levels (agreed 2026-12-14, step 7 plan)
+
+What the data has: `WorkerPar("x")` is the level of whoever does the craft; `PPar("x")` is always
+the character. Of the 19 perks on the Perks tab, Fireman and Cremator are read only by `PPar`.
+The export names 58 zombie traits (Novice Blacksmith, Master Blacksmith, Logger, …), but recipe
+amounts read only three of them (Tailor, Miller, Magpie's Eye); every other `WorkerPar` reads
+the character's perk ids (`perk_blacksmith`, …). How a trait becomes a level isn't in the data,
+so zombie levels are entered by hand.
+
+18. **Each zombie has its own levels**, and is known by its name.
+19. **Who does a craft is decided by the station:** conveyor stations (Assembly bench I–III,
+    Smithy I/II, Kitchen I/II, Bioreactor) and zombie stations are zombie-run; every other
+    station is you. Nothing else to set.
+20. **One zombie per station,** chosen on the Stations tab: a "Worked by" dropdown of your
+    zombies' names on each zombie-run station you have ticked.
+21. **A new Zombies tab** after Perks: one row per zombie with its name, a level box per perk,
+    "Add zombie" and remove (×). Saved in browser storage.
+22. **No zombie assigned:** a zombie-run step uses level 0, and shows an amber "No zombie" flag
+    under the station, like "Not built".
+
+Details (proposed and agreed 2026-12-14):
+- Zombies tab columns: the perks a zombie can use, i.e. the Perks tab's perks read by
+  `WorkerPar` (17: all but Fireman and Cremator). Same level rules as the Perks tab (whole
+  number, 0 or more, red border when invalid).
+- Names: required, unique (any case). Renaming keeps station assignments; removing a zombie
+  clears them, with the same inline confirm as Reset on the Perks tab.
+- `PPar` always reads your levels, even on a zombie-run step; `WorkerPar` reads the zombie's.
+- A recipe at several stations (Smithy I or Smithy II) uses the zombie of the first of them you
+  have ticked.
+- The "No zombie" flag shows only where the step's amounts read a `WorkerPar` perk (so not on
+  the zombie quarries, whose crafts read none). A zombie-run step names its zombie next to the
+  station, e.g. "Smithy I · Grumbles".
+- Perks tab footnote becomes: "Your levels apply to crafts you do. Crafts at conveyor and
+  zombie stations use the levels of the zombie working there (Zombies tab)."
+- Storage keys: `gk2calc.zombies` (names and levels) and `gk2calc.stationWorkers` (station →
+  zombie), each with the usual cleanup warning.
+
+Build order for step 7, each with tests, the three checks and a check-in:
+- 7a. Formula and planner: `WorkerPar` reads a separate set of worker levels; zombie-run steps
+  use the assigned zombie's levels, or 0 with the "No zombie" flag. No UI yet.
+- 7b. Zombies store and Zombies tab.
+- 7c. "Worked by" on the Stations tab.
+- 7d. Steps: zombie name by the station and the "No zombie" flag; Perks footnote.
+
 ## Open (to agree before the step that needs it)
 
-- **Zombie levels UX** (decision 3): where levels are entered (per zombie, per station, or one
-  zombie level per perk), and how a step knows whether you or a zombie does it. Needs a plan.
 - **Add-on links** (decision 16): which crafts need which add-on, from the game, and how a step
   shows it (e.g. under the station, and whether a missing add-on is flagged like "Not built").
 
@@ -110,5 +152,5 @@ Each step ends with tests, all three checks passing, and a stop to check in.
 4. Stations tab: conveyor and zombie stations with build costs and locations; "Build this".
 5. Infrastructure: belts, chests and add-ons, per the Open item above.
 6. Perks: conveyor crafts in the Tailor and Miller Affects lists.
-7. Zombie levels: plan first (Open), then build; update the Perks footnote.
+7. Zombie levels: planned (decisions 18–22), built as 7a–7d.
 8. UI pass in the browser; remove the footer once the first version is usable.

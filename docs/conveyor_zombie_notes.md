@@ -71,14 +71,24 @@ they differ, this file wins.
 13. **Rusty Armor's station** (`conveyor_woodworkbench`, "Assembly bench") isn't a building in
     the export: location and build cost Unknown.
 
+### Infrastructure (agreed 2026-12-14, step 5)
+
+14. **Build cost from other actions.** A building's cost is its Place cost; where it has none,
+    a ConveyorPlace or Upgrade cost that isn't empty. This adds Conveyor Belt, Conveyor
+    Splitter, Underground Conveyor, Supply Station (ConveyorPlace) and Supply Pallet II
+    (Upgrade, the upgrade cost only) to the picker. `conveyor_chest`, an empty ConveyorPlace
+    copy of Conveyor Chest I, is left out.
+15. **Picker only.** Belts, chests, pallets, lanterns and add-ons are picker targets with build
+    costs. They aren't listed on the Stations tab, which stays "where a craft is done".
+16. **Add-ons are to be linked to the crafts that need them by hand** (the data has no link),
+    from a list supplied from the game. Not built yet; see Open.
+
 ## Open (to agree before the step that needs it)
 
 - **Zombie levels UX** (decision 3): where levels are entered (per zombie, per station, or one
   zombie level per perk), and how a step knows whether you or a zombie does it. Needs a plan.
-- **Infrastructure as targets or stations:** belts, chests and pallets aren't crafting stations.
-  Whether they're picker targets only (with build costs), or also listed on the Stations tab.
-- **Add-ons:** whether they're shown as plain buildings, or linked to the crafts that need them
-  (the data has no link; it would be a hand-kept list like the station fixes).
+- **Add-on links** (decision 16): which crafts need which add-on, from the game, and how a step
+  shows it (e.g. under the station, and whether a missing add-on is flagged like "Not built").
 
 ## Build plan
 

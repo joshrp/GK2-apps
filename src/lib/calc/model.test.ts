@@ -528,6 +528,41 @@ describe('buildModel (game data)', () => {
 		}
 	});
 
+	it('offers belts, the Supply Station and Supply Pallet II, from ConveyorPlace or Upgrade', () => {
+		expect(costOf('conveyor_cell')).toEqual({ bronze_gear: 1, fabric_flax: 1 });
+		expect(costOf('conveyor_splitter')).toEqual({ bronze_gear: 3, fabric_flax: 1 });
+		expect(costOf('conveyor_cell_underground')).toEqual({ bronze_gear: 4, fabric_flax: 2 });
+		expect(costOf('conveyor_cell_station')).toEqual({
+			bronze_gear: 4,
+			detail_1_iron: 6,
+			wooden_beam: 2
+		});
+		expect(costOf('conveyor_storage_upgrade')).toEqual({
+			wooden_plank: 6,
+			wooden_beam: 4,
+			nails_iron: 12
+		});
+		const names = m.targets.filter((t) => t.kind === 'building' && !t.hidden).map((t) => t.name);
+		for (const name of [
+			'Conveyor Belt',
+			'Conveyor Splitter',
+			'Underground Conveyor',
+			'Supply Station',
+			'Supply Pallet II'
+		]) {
+			expect(names, name).toContain(name);
+		}
+		// The empty ConveyorPlace duplicate isn't offered: one Conveyor Chest I.
+		expect(m.buildings.has('conveyor_chest')).toBe(false);
+		expect(names.filter((n) => n === 'Conveyor Chest I')).toHaveLength(1);
+	});
+
+	it('keeps conveyor infrastructure off the Stations tab', () => {
+		for (const id of ['conveyor_cell', 'conveyor_chest_t1', 'conveyor_storage_t1']) {
+			expect(stations[id], id).toBeUndefined();
+		}
+	});
+
 	it('shows zombie and conveyor buildings in the picker', () => {
 		const hidden = (id: string) =>
 			m.targets.find((t) => t.kind === 'building' && t.id === id)?.hidden;
@@ -553,6 +588,6 @@ describe('buildModel (game data)', () => {
 			stations: m.stations.length,
 			items: m.targets.filter((t) => t.kind === 'item').length,
 			buildings: m.targets.filter((t) => t.kind === 'building').length
-		}).toEqual({ recipes: 431, stations: 59, items: 402, buildings: 175 });
+		}).toEqual({ recipes: 431, stations: 59, items: 402, buildings: 180 });
 	});
 });

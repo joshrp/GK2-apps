@@ -187,10 +187,14 @@ export function buildModel(data: Gk2Data): Model {
 		if (buildings.has(id)) continue;
 		const pair = [buildables.get(id), buildables.get(`${id}_place`)].filter((x) => x !== undefined);
 		const known = KNOWN_STATION_COSTS[id];
-		const place = [...pair]
-			.reverse()
-			.flatMap((x) => x.actions)
-			.find((a) => a.mode === 'Place');
+		const actions = [...pair].reverse().flatMap((x) => x.actions);
+		// Belts and the Supply Station have only a ConveyorPlace cost, Supply Pallet II only an
+		// Upgrade cost (agreed 2026-12-14). An empty one (a duplicate Conveyor Chest I) is skipped.
+		const place =
+			actions.find((a) => a.mode === 'Place') ??
+			actions.find(
+				(a) => (a.mode === 'ConveyorPlace' || a.mode === 'Upgrade') && a.cost.length > 0
+			);
 		if (!place && !known) continue;
 		const name = pair.find((x) => x.name)?.name ?? null;
 		buildings.set(id, {

@@ -129,10 +129,18 @@ Details (proposed and agreed 2026-12-14):
 
 Build order for step 7, each with tests, the three checks and a check-in:
 - 7a. Formula and planner: `WorkerPar` reads a separate set of worker levels; zombie-run steps
-  use the assigned zombie's levels, or 0 with the "No zombie" flag. No UI yet.
-- 7b. Zombies store and Zombies tab.
-- 7c. "Worked by" on the Stations tab.
-- 7d. Steps: zombie name by the station and the "No zombie" flag; Perks footnote.
+  use the assigned zombie's levels, or 0 with the "No zombie" flag. No UI yet. *(done)*
+- 7b. Zombies store and Zombies tab. *(done)* Each zombie also has a hidden id (`z1`, `z2`, …),
+  so a rename keeps its stations. New zombies are named "Zombie 1", "Zombie 2", … with the name
+  selected for typing over. Remove asks inline ("Remove Grumbles?"); Esc cancels.
+- 7c. "Worked by" on the Stations tab. *(done)* Stations carry `zombieRun` (a conveyor or
+  zombie recipe runs there: 9 conveyor and 8 zombie stations). The dropdown ("No zombie" plus
+  your zombies) shows only on those stations once ticked; with no zombies yet the cell says
+  "Add zombies on the Zombies tab". Saved by zombie id; a choice naming a removed zombie counts
+  as none. The planner gets the choices by zombie name.
+- 7d. Steps: zombie name by the station and the "No zombie" flag; Perks footnote; recipe
+  dropdown labels use the zombie's levels (they still show your levels after 7c, e.g.
+  Supply: Fabric "16 Flax → 1" with a Tailor 2 zombie).
 
 ## Open (to agree before the step that needs it)
 
@@ -143,7 +151,10 @@ Build order for step 7, each with tests, the three checks and a check-in:
 
 Each step ends with tests, all three checks passing, and a stop to check in.
 
-1. Branch `conveyors` from `main`, and these notes. *(this step)*
+Steps 1–6, 7a–7c are done and merged into `main` (2026-12-14); 7d and 8 are next. The footer
+"Conveyors and Zombies are not included at this time" stays until step 8.
+
+1. Branch `conveyors` from `main`, and these notes.
 2. Model: let conveyor crafts and zombie crafts through `isUsableCraft` and the hidden rule in
    `src/lib/calc/model.ts`, and through `src/lib/perks/perks.ts`. Tests: a conveyor-only item has
    a recipe, Iron Ingot gains a second producer, Coal is an ordinary input.

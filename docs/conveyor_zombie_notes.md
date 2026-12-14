@@ -52,18 +52,33 @@ they differ, this file wins.
    usable version of this work is in. The Perks footnote ("Only your character's perk levels are
    used…") is updated when zombie levels are added.
 
+### Stations (agreed 2026-12-14, step 4)
+
+8. **Conveyor recipes are listed after the normal ones** for each item (game order within
+   each), so the dropdown shows the normal recipe first and it is the default when no station
+   decides. In the game order the conveyor recipe came first for 13 items (Iron Ingot, Brick,
+   Glass, …).
+9. **Zombie recipes are used only when one of their stations is ticked** on the Stations tab.
+   Until then Stone, Marble, Log, Stick, Iron Ore, Coal, Clay and Sand stay Required items
+   (gather / buy). Once ticked, the item is a step at that station with nothing under it, and
+   the zombie recipe joins the dropdown.
+10. **Zombie quarries** (Zombie Stone Quarry ×2, Zombie Marble Quarry ×2) aren't buildings in the
+    export: location and build cost Unknown, like Locked door. Each pair shows as two rows with
+    the same name.
+11. **Digger Stands** (Clay, Sand) use their Script cost, 2 Wooden Plank + 4 Iron Nails, as their
+    build cost (kept in `KNOWN_STATION_COSTS`, like the home Millstone).
+12. **Zombie buildings are shown** in the target picker, like conveyor ones.
+13. **Rusty Armor's station** (`conveyor_woodworkbench`, "Assembly bench") isn't a building in
+    the export: location and build cost Unknown.
+
 ## Open (to agree before the step that needs it)
 
 - **Zombie levels UX** (decision 3): where levels are entered (per zombie, per station, or one
   zombie level per perk), and how a step knows whether you or a zombie does it. Needs a plan.
-- **Zombie source crafts in the plan:** with no inputs, a step like "Stone at Stone quarry" would
-  have nothing under it. Whether they're offered by the same owned-station rule as conveyors.
 - **Infrastructure as targets or stations:** belts, chests and pallets aren't crafting stations.
   Whether they're picker targets only (with build costs), or also listed on the Stations tab.
 - **Add-ons:** whether they're shown as plain buildings, or linked to the crafts that need them
   (the data has no link; it would be a hand-kept list like the station fixes).
-- **Zombie buildings in the picker:** currently hidden (shown with Show hidden). Presumably shown
-  now, like the conveyor ones.
 
 ## Build plan
 

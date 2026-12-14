@@ -63,6 +63,66 @@ const model = buildModel(
 const items = (nodes: PlanNode[]) => nodes.filter((n): n is ItemNode => n.kind === 'item');
 const root = (p: ReturnType<typeof plan>, i = 0) => p.roots[i] as ItemNode;
 
+describe('plan (zombie stations)', () => {
+	/** Stone from a zombie quarry (no inputs), or by hand at a pick; a wall needs stone. */
+	const zModel = buildModel(
+		data({
+			items: [item('stone', 'Stone'), item('wall', 'Wall'), item('ore', 'Ore')],
+			crafts: [
+				craft('stone_zombie_craft', {
+					stations: ['quarry_a', 'quarry_b'],
+					inputs: [],
+					outputs: [output('stone')]
+				}),
+				craft('stone_by_hand', {
+					stations: ['pick'],
+					inputs: [line('ore', 1)],
+					outputs: [output('stone')]
+				}),
+				craft('wall', { stations: ['bench'], inputs: [line('stone', 3)] })
+			]
+		})
+	);
+	const stone = (owned: string[]) =>
+		items(
+			root(
+				plan(zModel, { targets: [{ kind: 'item', id: 'wall', quantity: 1 }], levels: {}, owned })
+			).children
+		)[0];
+
+	it('leaves out a zombie recipe while none of its stations is owned', () => {
+		expect(stone([]).craft?.recipeId).toBe('stone_by_hand');
+		expect(stone([]).craft?.options.map((o) => o.id)).toEqual(['stone_by_hand']);
+	});
+
+	it('offers it once one of its stations is owned, with nothing under the step', () => {
+		const s = stone(['quarry_b']);
+		expect(s.craft?.options.map((o) => o.id)).toEqual(['stone_zombie_craft', 'stone_by_hand']);
+		expect(s.craft).toMatchObject({ recipeId: 'stone_zombie_craft', crafts: 3, notBuilt: false });
+		expect(s.children).toEqual([]);
+	});
+
+	it('makes an item only a zombie station makes a Required item while it is not owned', () => {
+		const p = plan(
+			buildModel(
+				data({
+					items: [item('clay', 'Clay')],
+					crafts: [
+						craft('clay_zombie_craft', {
+							stations: ['digger'],
+							inputs: [],
+							outputs: [output('clay')]
+						})
+					]
+				})
+			),
+			{ targets: [{ kind: 'item', id: 'clay', quantity: 2 }], levels: {} }
+		);
+		expect(root(p)).toMatchObject({ leafReason: 'noRecipe', craft: null });
+		expect(p.required).toEqual([{ key: 'clay', name: 'Clay', quantity: 2 }]);
+	});
+});
+
 describe('plan (fixtures)', () => {
 	it('crafts ceil(shortfall / yield), multiplies inputs and records spare', () => {
 		const p = plan(model, { targets: [{ kind: 'item', id: 'plank', quantity: 3 }], levels: {} });

@@ -186,10 +186,15 @@ export function plan(model: Model, input: PlanInput): Plan {
 			return node;
 		};
 		if (resolved.kind === 'anyOf') return leaf('anyOf');
-		if (resolved.producers.length === 0) return leaf('noRecipe');
+		// Zombie recipes count only when one of their stations is owned; else it's gathered.
+		const producers = resolved.producers.filter((p) => {
+			const r = model.recipes.get(p.recipeId);
+			return !r?.zombie || r.stations.some((s) => owned.has(s));
+		});
+		if (producers.length === 0) return leaf('noRecipe');
 		if (ancestors.has(key)) return leaf('cycle');
 
-		const producer = chooseProducer(key, resolved.producers);
+		const producer = chooseProducer(key, producers);
 		const recipe = model.recipes.get(producer.recipeId);
 		const perCraft = amount(producer.yield);
 		if (!recipe || perCraft <= 0) return leaf('noYield');
@@ -210,7 +215,7 @@ export function plan(model: Model, input: PlanInput): Plan {
 		node.craft = {
 			recipeId: recipe.id,
 			recipeName: recipe.name,
-			options: resolved.producers.map((p) => ({
+			options: producers.map((p) => ({
 				id: p.recipeId,
 				name: model.recipes.get(p.recipeId)?.name ?? p.recipeId
 			})),

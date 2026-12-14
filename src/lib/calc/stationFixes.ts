@@ -84,6 +84,15 @@ export const KNOWN_STATION_COSTS: Readonly<Record<string, [itemId: string, count
 	millstone: [
 		['flitch', 2],
 		['stone_plate_1', 2]
+	],
+	// The Digger Stands' cost is on a Script action in the export (agreed 2026-12-14).
+	clay_zombie_crafter: [
+		['wooden_plank', 2],
+		['nails_iron', 4]
+	],
+	sand_zombie_crafter: [
+		['wooden_plank', 2],
+		['nails_iron', 4]
 	]
 };
 

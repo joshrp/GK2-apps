@@ -24,6 +24,8 @@ export interface Recipe {
 	outputs: { id: string; count: Quantity }[];
 	/** Station ids, from the export or the station fixes. Empty = station unknown. */
 	stations: string[];
+	/** Done at a zombie station: the planner uses it only when one of its stations is owned. */
+	zombie: boolean;
 }
 
 /** A recipe that makes an item, and how many one craft gives. */
@@ -103,17 +105,17 @@ export interface Model {
 	iconOf(id: string): string | null;
 }
 
-/**
- * Crafts the calculator follows: not dev, with a guaranteed output. Conveyor crafts are in
- * (Zombie Power and Zombie Mechanism included); crafts at zombie stations are still out.
- */
+/** Crafts the calculator follows: not dev, with a guaranteed output. */
 export function isUsableCraft(craft: Craft): boolean {
-	const conveyor = craft.flags.includes('conveyor');
-	return (
-		!craft.likelyDev &&
-		(conveyor || !craft.id.includes('zombie')) &&
-		craft.outputs.some((o) => o.chance === null)
-	);
+	return !craft.likelyDev && craft.outputs.some((o) => o.chance === null);
+}
+
+/**
+ * A craft at a zombie station (Stone, Marble, Log, Iron Ore, Clay, Sand), used only when its
+ * station is owned. Conveyor crafts with "zombie" in the id (Zombie Power) aren't.
+ */
+export function isZombieCraft(craft: Craft): boolean {
+	return craft.id.includes('zombie') && !craft.flags.includes('conveyor');
 }
 
 /** `X_place` → `X`; the two are one building. */
@@ -162,7 +164,8 @@ export function buildModel(data: Gk2Data): Model {
 				? knownInputs.map(([id, count]): Line => ({ id, refKind: 'item', count }))
 				: craft.inputs.map(toLine),
 			outputs,
-			stations: craft.stations.length > 0 ? craft.stations : fix ? [fix] : []
+			stations: craft.stations.length > 0 ? craft.stations : fix ? [fix] : [],
+			zombie: isZombieCraft(craft)
 		});
 		for (const o of outputs) {
 			const list = producers.get(o.id) ?? [];
@@ -178,7 +181,6 @@ export function buildModel(data: Gk2Data): Model {
 	// Buildings: X and X_place merged. X's name and icon win. The Place cost is X_place's when it
 	// has one (that's the action techs unlock where the two differ), else X's.
 	const buildables = new Map(data.buildables.map((b) => [b.id, b]));
-	const techNames = new Map(data.techs.map((t) => [t.id, t.name ?? '']));
 	const buildings = new Map<string, Building>();
 	for (const b of data.buildables) {
 		const id = baseBuildingId(b.id);
@@ -191,27 +193,14 @@ export function buildModel(data: Gk2Data): Model {
 			.find((a) => a.mode === 'Place');
 		if (!place && !known) continue;
 		const name = pair.find((x) => x.name)?.name ?? null;
-		// Conveyor buildings are shown, even when a "Zombie …" tech unlocks them.
-		const zombie =
-			!id.startsWith('conveyor_') &&
-			(id.includes('zombie') ||
-				pair
-					.flatMap((x) => x.actions)
-					.some((a) =>
-						a.unlock.sources.some(
-							(s) => s.via === 'tech' && /zombie/i.test(techNames.get(s.techId) ?? '')
-						)
-					));
 		buildings.set(id, {
 			id,
 			name: name ?? data.names[id] ?? id,
 			icon: pair.find((x) => x.icon)?.icon ?? null,
-			hidden:
-				zombie ||
-				isHidden(
-					name,
-					pair.every((x) => x.likelyDev)
-				),
+			hidden: isHidden(
+				name,
+				pair.every((x) => x.likelyDev)
+			),
 			cost: known
 				? known.map(([costId, count]) => ({ id: costId, refKind: 'item' as const, count }))
 				: (place?.cost ?? []).map(toLine)

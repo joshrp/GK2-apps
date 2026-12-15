@@ -2,9 +2,15 @@
 import { onMount, tick } from 'svelte';
 import { parseLevelInput } from '#lib/perks/levels';
 import { stationWorkers } from '#lib/stations/stationWorkers.svelte';
-import { type NameProblem, workerPerks, zombieStore } from './zombies.svelte';
+import { type Gear, type NameProblem, workerPerks, zombieStore } from './zombies.svelte';
 
 onMount(() => zombieStore.load());
+
+/** Tick-box columns at the start of each row. */
+const GEAR: { id: Gear; label: string }[] = [
+	{ id: 'armor', label: 'Armor' },
+	{ id: 'bow', label: 'Bow' }
+];
 
 const NAME_MESSAGES: Record<NameProblem, string> = {
 	empty: 'Enter a name.',
@@ -115,6 +121,9 @@ const focusOnMount = (el: HTMLElement) => el.focus();
 		<table>
 			<thead>
 				<tr>
+					{#each GEAR as gear (gear.id)}
+						<th class="gear-col gear-{gear.id}" scope="col">{gear.label}</th>
+					{/each}
 					<th class="name-col" scope="col">Name</th>
 					{#each workerPerks as perk (perk.id)}
 						<th scope="col">{perk.name}</th>
@@ -125,6 +134,17 @@ const focusOnMount = (el: HTMLElement) => el.focus();
 			<tbody>
 				{#each zombieStore.zombies as zombie (zombie.id)}
 					<tr>
+						{#each GEAR as gear (gear.id)}
+							<td class="gear-col gear-{gear.id}">
+								<input
+									class="gear"
+									type="checkbox"
+									aria-label="{zombie.name} {gear.label}"
+									checked={zombie[gear.id]}
+									onchange={(e) => zombieStore.setGear(zombie.id, gear.id, e.currentTarget.checked)}
+								/>
+							</td>
+						{/each}
 						<td class="name-col">
 							<input
 								id="name-{zombie.id}"
@@ -183,7 +203,7 @@ const focusOnMount = (el: HTMLElement) => el.focus();
 					</tr>
 					{#if nameErrors[zombie.id] || invalidLevelIn(zombie.id)}
 						<tr class="error-row">
-							<td colspan={workerPerks.length + 2}>
+							<td colspan={GEAR.length + workerPerks.length + 2}>
 								{#if nameErrors[zombie.id]}
 									<p class="error" id="name-error-{zombie.id}">
 										{NAME_MESSAGES[nameErrors[zombie.id]]}
@@ -277,11 +297,44 @@ const focusOnMount = (el: HTMLElement) => el.focus();
 		vertical-align: middle;
 	}
 
+	/* Gear and name columns stay put while the perk columns scroll sideways. */
+	table {
+		--gear-col: 64px;
+	}
+
+	.gear-col,
 	.name-col {
 		position: sticky;
-		left: 0;
 		z-index: 1;
 		background: var(--color-bg);
+	}
+
+	.gear-col {
+		box-sizing: border-box;
+		width: var(--gear-col);
+		min-width: var(--gear-col);
+		max-width: var(--gear-col);
+		text-align: center;
+	}
+
+	.gear-armor {
+		left: 0;
+	}
+
+	.gear-bow {
+		left: var(--gear-col);
+	}
+
+	.name-col {
+		left: calc(2 * var(--gear-col));
+	}
+
+	.gear {
+		width: 16px;
+		height: 16px;
+		margin: 0;
+		accent-color: var(--color-focus);
+		cursor: pointer;
 	}
 
 	.error-row td {

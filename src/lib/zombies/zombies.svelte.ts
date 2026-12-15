@@ -7,12 +7,17 @@ export const STORAGE_KEY = 'gk2calc.zombies';
 
 const FORMAT_VERSION = 1;
 
-/** A zombie: a stable id (station assignments point at it), its name and its perk levels. */
+/** A zombie: a stable id (station assignments point at it), its name, gear and perk levels. */
 export interface Zombie {
 	id: string;
 	name: string;
+	armor: boolean;
+	bow: boolean;
 	levels: PerkLevels;
 }
+
+/** Gear a zombie can be ticked as having. */
+export type Gear = 'armor' | 'bow';
 
 export type ZombiesProblem =
 	| { kind: 'unreadable' }
@@ -94,7 +99,14 @@ export function parseZombies(
 			else bad = true;
 		}
 		if (bad) problems.push({ kind: 'badLevel', zombie: name });
-		zombies.push({ id: entry.id as string, name, levels });
+		// Gear is optional in saves (older ones have none): anything but true is unticked.
+		zombies.push({
+			id: entry.id as string,
+			name,
+			armor: entry.armor === true,
+			bow: entry.bow === true,
+			levels
+		});
 	}
 	return { zombies, problems };
 }
@@ -158,11 +170,13 @@ export class ZombieStore {
 		return this.zombies.find((z) => z.id === id);
 	}
 
-	/** Adds "Zombie N" with every level at 0, at the end, and returns it. */
+	/** Adds "Zombie N" with no gear and every level at 0, at the end, and returns it. */
 	add(): Zombie {
 		const zombie = {
 			id: nextId(this.zombies),
 			name: nextName(this.zombies),
+			armor: false,
+			bow: false,
 			levels: zeroLevels(this.#perkIds)
 		};
 		this.zombies = [...this.zombies, zombie];
@@ -191,6 +205,14 @@ export class ZombieStore {
 		const zombie = this.get(id);
 		if (!zombie || !this.#perkIds.includes(perk) || !isValidLevel(level)) return;
 		zombie.levels[perk] = level;
+		this.#save();
+	}
+
+	/** Ticks or unticks a piece of gear. Ignores unknown zombies. */
+	setGear(id: string, gear: Gear, on: boolean): void {
+		const zombie = this.get(id);
+		if (!zombie || zombie[gear] === on) return;
+		zombie[gear] = on;
 		this.#save();
 	}
 

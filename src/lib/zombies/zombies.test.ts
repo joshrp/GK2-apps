@@ -29,9 +29,12 @@ function memoryStorage(
 }
 
 const PERKS = ['perk_blacksmith', 'zperk_tailor'];
-const zombie = (id: string, name: string, levels = {}): Zombie => ({
+const zombie = (id: string, name: string, levels = {}, gear = {}): Zombie => ({
 	id,
 	name,
+	armor: false,
+	bow: false,
+	...gear,
 	levels: { perk_blacksmith: 0, zperk_tailor: 0, ...levels }
 });
 
@@ -61,14 +64,28 @@ describe('parseZombies', () => {
 
 	it('keeps good zombies in order, with every listed perk at 0 unless saved', () => {
 		const raw = serializeZombies([
-			{ id: 'z2', name: 'Bones', levels: { zperk_tailor: 2 } },
-			{ id: 'z1', name: 'Grumbles', levels: { perk_blacksmith: 3 } }
+			zombie('z2', 'Bones', { zperk_tailor: 2 }, { armor: true }),
+			zombie('z1', 'Grumbles', { perk_blacksmith: 3 }, { bow: true })
 		]);
 		expect(parseZombies(raw, PERKS)).toEqual({
 			zombies: [
-				zombie('z2', 'Bones', { zperk_tailor: 2 }),
-				zombie('z1', 'Grumbles', { perk_blacksmith: 3 })
+				zombie('z2', 'Bones', { zperk_tailor: 2 }, { armor: true }),
+				zombie('z1', 'Grumbles', { perk_blacksmith: 3 }, { bow: true })
 			],
+			problems: []
+		});
+	});
+
+	it('unticks gear that is missing (older saves) or not true', () => {
+		const raw = JSON.stringify({
+			version: 1,
+			zombies: [
+				{ id: 'z1', name: 'Grumbles', levels: {} },
+				{ id: 'z2', name: 'Bones', armor: 'yes', bow: 1, levels: {} }
+			]
+		});
+		expect(parseZombies(raw, PERKS)).toEqual({
+			zombies: [zombie('z1', 'Grumbles'), zombie('z2', 'Bones')],
 			problems: []
 		});
 	});
@@ -128,11 +145,14 @@ describe('ZombieStore', () => {
 		store.setLevel(a.id, 'perk_blacksmith', 2);
 		store.setLevel(a.id, 'perk_blacksmith', -1);
 		store.setLevel(a.id, 'perk_gone', 4);
+		store.setGear(a.id, 'armor', true);
+		store.setGear(a.id, 'bow', true);
+		store.setGear(a.id, 'bow', false);
 
 		const next = new ZombieStore(PERKS, () => storage);
 		next.load();
 		expect(next.zombies).toEqual([
-			zombie(a.id, 'Grumbles', { perk_blacksmith: 2 }),
+			zombie(a.id, 'Grumbles', { perk_blacksmith: 2 }, { armor: true }),
 			zombie(b.id, 'Zombie 2')
 		]);
 

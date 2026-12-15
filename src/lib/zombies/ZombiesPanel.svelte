@@ -121,8 +121,9 @@ const focusOnMount = (el: HTMLElement) => el.focus();
 		<table>
 			<thead>
 				<tr>
+					<th scope="col">Location</th>
 					{#each GEAR as gear (gear.id)}
-						<th class="gear-col gear-{gear.id}" scope="col">{gear.label}</th>
+						<th class="gear-col" scope="col">{gear.label}</th>
 					{/each}
 					<th class="name-col" scope="col">Name</th>
 					{#each workerPerks as perk (perk.id)}
@@ -134,8 +135,17 @@ const focusOnMount = (el: HTMLElement) => el.focus();
 			<tbody>
 				{#each zombieStore.zombies as zombie (zombie.id)}
 					<tr>
+						<td>
+							<input
+								class="location"
+								type="text"
+								aria-label="{zombie.name} Location"
+								value={zombie.location}
+								oninput={(e) => zombieStore.setLocation(zombie.id, e.currentTarget.value)}
+							/>
+						</td>
 						{#each GEAR as gear (gear.id)}
-							<td class="gear-col gear-{gear.id}">
+							<td class="gear-col">
 								<input
 									class="gear"
 									type="checkbox"
@@ -203,7 +213,7 @@ const focusOnMount = (el: HTMLElement) => el.focus();
 					</tr>
 					{#if nameErrors[zombie.id] || invalidLevelIn(zombie.id)}
 						<tr class="error-row">
-							<td colspan={GEAR.length + workerPerks.length + 2}>
+							<td colspan={GEAR.length + workerPerks.length + 3}>
 								{#if nameErrors[zombie.id]}
 									<p class="error" id="name-error-{zombie.id}">
 										{NAME_MESSAGES[nameErrors[zombie.id]]}
@@ -297,36 +307,23 @@ const focusOnMount = (el: HTMLElement) => el.focus();
 		vertical-align: middle;
 	}
 
-	/* Gear and name columns stay put while the perk columns scroll sideways. */
-	table {
-		--gear-col: 64px;
-	}
-
-	.gear-col,
+	/*
+	 * Once scrolled sideways past it, the name sticks at the left edge, over the columns before
+	 * it, so the perk columns always show whose they are without pinning wide columns on phones.
+	 */
 	.name-col {
 		position: sticky;
+		left: 0;
 		z-index: 1;
 		background: var(--color-bg);
 	}
 
 	.gear-col {
+		width: 64px;
+		min-width: 64px;
+		max-width: 64px;
 		box-sizing: border-box;
-		width: var(--gear-col);
-		min-width: var(--gear-col);
-		max-width: var(--gear-col);
 		text-align: center;
-	}
-
-	.gear-armor {
-		left: 0;
-	}
-
-	.gear-bow {
-		left: var(--gear-col);
-	}
-
-	.name-col {
-		left: calc(2 * var(--gear-col));
 	}
 
 	.gear {
@@ -342,6 +339,7 @@ const focusOnMount = (el: HTMLElement) => el.focus();
 	}
 
 	.name,
+	.location,
 	.level {
 		height: 28px;
 		padding: 0 var(--space-2);
@@ -352,7 +350,8 @@ const focusOnMount = (el: HTMLElement) => el.focus();
 		font: inherit;
 	}
 
-	.name {
+	.name,
+	.location {
 		width: 150px;
 	}
 
@@ -366,6 +365,7 @@ const focusOnMount = (el: HTMLElement) => el.focus();
 	}
 
 	.name:focus,
+	.location:focus,
 	.level:focus {
 		outline: none;
 		border-color: var(--color-focus);

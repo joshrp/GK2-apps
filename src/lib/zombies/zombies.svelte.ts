@@ -7,10 +7,14 @@ export const STORAGE_KEY = 'gk2calc.zombies';
 
 const FORMAT_VERSION = 1;
 
-/** A zombie: a stable id (station assignments point at it), its name, gear and perk levels. */
+/**
+ * A zombie: a stable id (station assignments point at it), its name, where it is (free text,
+ * a note for the player), its gear and its perk levels.
+ */
 export interface Zombie {
 	id: string;
 	name: string;
+	location: string;
 	armor: boolean;
 	bow: boolean;
 	levels: PerkLevels;
@@ -99,10 +103,11 @@ export function parseZombies(
 			else bad = true;
 		}
 		if (bad) problems.push({ kind: 'badLevel', zombie: name });
-		// Gear is optional in saves (older ones have none): anything but true is unticked.
+		// Location and gear are optional in saves (older ones have none): blank and unticked.
 		zombies.push({
 			id: entry.id as string,
 			name,
+			location: typeof entry.location === 'string' ? entry.location : '',
 			armor: entry.armor === true,
 			bow: entry.bow === true,
 			levels
@@ -170,11 +175,12 @@ export class ZombieStore {
 		return this.zombies.find((z) => z.id === id);
 	}
 
-	/** Adds "Zombie N" with no gear and every level at 0, at the end, and returns it. */
+	/** Adds "Zombie N" with no location, no gear and every level at 0, at the end, and returns it. */
 	add(): Zombie {
 		const zombie = {
 			id: nextId(this.zombies),
 			name: nextName(this.zombies),
+			location: '',
 			armor: false,
 			bow: false,
 			levels: zeroLevels(this.#perkIds)
@@ -205,6 +211,14 @@ export class ZombieStore {
 		const zombie = this.get(id);
 		if (!zombie || !this.#perkIds.includes(perk) || !isValidLevel(level)) return;
 		zombie.levels[perk] = level;
+		this.#save();
+	}
+
+	/** Sets the location note, kept as typed. Ignores unknown zombies. */
+	setLocation(id: string, location: string): void {
+		const zombie = this.get(id);
+		if (!zombie || zombie.location === location) return;
+		zombie.location = location;
 		this.#save();
 	}
 

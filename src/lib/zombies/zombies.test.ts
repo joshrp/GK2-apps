@@ -32,6 +32,7 @@ const PERKS = ['perk_blacksmith', 'zperk_tailor'];
 const zombie = (id: string, name: string, levels = {}, gear = {}): Zombie => ({
 	id,
 	name,
+	location: '',
 	armor: false,
 	bow: false,
 	...gear,
@@ -64,24 +65,24 @@ describe('parseZombies', () => {
 
 	it('keeps good zombies in order, with every listed perk at 0 unless saved', () => {
 		const raw = serializeZombies([
-			zombie('z2', 'Bones', { zperk_tailor: 2 }, { armor: true }),
+			zombie('z2', 'Bones', { zperk_tailor: 2 }, { armor: true, location: ' Mill, north ' }),
 			zombie('z1', 'Grumbles', { perk_blacksmith: 3 }, { bow: true })
 		]);
 		expect(parseZombies(raw, PERKS)).toEqual({
 			zombies: [
-				zombie('z2', 'Bones', { zperk_tailor: 2 }, { armor: true }),
+				zombie('z2', 'Bones', { zperk_tailor: 2 }, { armor: true, location: ' Mill, north ' }),
 				zombie('z1', 'Grumbles', { perk_blacksmith: 3 }, { bow: true })
 			],
 			problems: []
 		});
 	});
 
-	it('unticks gear that is missing (older saves) or not true', () => {
+	it('blanks a location and unticks gear that is missing (older saves) or the wrong type', () => {
 		const raw = JSON.stringify({
 			version: 1,
 			zombies: [
 				{ id: 'z1', name: 'Grumbles', levels: {} },
-				{ id: 'z2', name: 'Bones', armor: 'yes', bow: 1, levels: {} }
+				{ id: 'z2', name: 'Bones', location: 3, armor: 'yes', bow: 1, levels: {} }
 			]
 		});
 		expect(parseZombies(raw, PERKS)).toEqual({
@@ -148,11 +149,12 @@ describe('ZombieStore', () => {
 		store.setGear(a.id, 'armor', true);
 		store.setGear(a.id, 'bow', true);
 		store.setGear(a.id, 'bow', false);
+		store.setLocation(a.id, 'Mill');
 
 		const next = new ZombieStore(PERKS, () => storage);
 		next.load();
 		expect(next.zombies).toEqual([
-			zombie(a.id, 'Grumbles', { perk_blacksmith: 2 }, { armor: true }),
+			zombie(a.id, 'Grumbles', { perk_blacksmith: 2 }, { armor: true, location: 'Mill' }),
 			zombie(b.id, 'Zombie 2')
 		]);
 

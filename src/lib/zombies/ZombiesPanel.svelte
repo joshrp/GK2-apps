@@ -9,7 +9,7 @@ onMount(() => zombieStore.load());
 /** Tick-box columns at the start of each row. */
 const GEAR: { id: Gear; label: string }[] = [
 	{ id: 'armor', label: 'Armor' },
-	{ id: 'bow', label: 'Bow' }
+	{ id: 'bow', label: 'Battle Bow' }
 ];
 
 const NAME_MESSAGES: Record<NameProblem, string> = {
